@@ -1,0 +1,524 @@
+{
+  "users": [
+    {
+      "id": "user-demo",
+      "username": "demo",
+      "email": "demo@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111101",
+      "username": "rc_master_es",
+      "email": "rc_master@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111102",
+      "username": "lambo_collector",
+      "email": "lambo_col@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111103",
+      "username": "hotwheels_madrid",
+      "email": "hw_madrid@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111104",
+      "username": "usa_plates_shop",
+      "email": "usa_plates@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111105",
+      "username": "euro_plates_vintage",
+      "email": "euro_plates@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111106",
+      "username": "f1_paddock_carlos",
+      "email": "f1_paddock@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111107",
+      "username": "stuttgart_keys",
+      "email": "stuttgart@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111108",
+      "username": "brick_hypercars",
+      "email": "brick_hyper@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111109",
+      "username": "technic_garage",
+      "email": "technic_g@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111110",
+      "username": "autografos_liga",
+      "email": "autografos@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "panini_vault",
+      "email": "panini_vault@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111112",
+      "username": "porto_cards365",
+      "email": "porto_cards@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111113",
+      "username": "reddevil_tcg",
+      "email": "reddevil@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111114",
+      "username": "italia90_relics",
+      "email": "italia90@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111115",
+      "username": "pro_matchballs",
+      "email": "matchballs@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111116",
+      "username": "chamartin_memorabilia",
+      "email": "chamartin@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111117",
+      "username": "anfield_kits",
+      "email": "anfield_kits@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111118",
+      "username": "nordic_jerseys",
+      "email": "nordic_kits@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111119",
+      "username": "heliopolis_vintage",
+      "email": "heliopolis@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111120",
+      "username": "galeria_14",
+      "email": "galeria14@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111121",
+      "username": "d10s_figures",
+      "email": "d10s_fig@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111122",
+      "username": "arte_verdiblanco",
+      "email": "verdiblanco@nole.app",
+      "password": "demo123"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111123",
+      "username": "kylian_collectibles",
+      "email": "kyllian_col@nole.app",
+      "password": "demo123"
+    }
+  ],
+  "items": [
+    {
+      "id": "22222222-2222-2222-2222-222222222201",
+      "sellerId": "11111111-1111-1111-1111-111111111101",
+      "sellerName": "rc_master_es",
+      "title": "Tamiya Nitro Thunder NDF-01 Coche RC",
+      "description": "Coche radiocontrol Tamiya Nitro Thunder NDF-01 de colección en buen estado.",
+      "price": 100,
+      "category": "Coches",
+      "subCategory": "Miniaturas",
+      "condition": "Buen estado",
+      "imageName": "c_1",
+      "images": [
+        "c_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222202",
+      "sellerId": "11111111-1111-1111-1111-111111111102",
+      "sellerName": "lambo_collector",
+      "title": "Coche a escala Lamborghini Sesto Elemento",
+      "description": "Maqueta detallada a escala del Lamborghini Sesto Elemento.",
+      "price": 45,
+      "category": "Coches",
+      "subCategory": "Miniaturas",
+      "condition": "Como nuevo",
+      "imageName": "c_2",
+      "images": [
+        "c_2"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222203",
+      "sellerId": "11111111-1111-1111-1111-111111111103",
+      "sellerName": "hotwheels_madrid",
+      "title": "Hot Wheels Lamborghini Sesto Elemento",
+      "description": "Miniatura oficial Hot Wheels Lamborghini Sesto Elemento sin abrir.",
+      "price": 3.5,
+      "category": "Coches",
+      "subCategory": "Miniaturas",
+      "condition": "Nuevo",
+      "imageName": "c_3",
+      "images": [
+        "c_3"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222204",
+      "sellerId": "11111111-1111-1111-1111-111111111104",
+      "sellerName": "usa_plates_shop",
+      "title": "Matrícula de coche de Kansas",
+      "description": "Placa de matrícula metálica original de Kansas para decoración o colección.",
+      "price": 18,
+      "category": "Coches",
+      "subCategory": "Matrículas",
+      "condition": "Buen estado",
+      "imageName": "c_4",
+      "images": [
+        "c_4"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222205",
+      "sellerId": "11111111-1111-1111-1111-111111111105",
+      "sellerName": "euro_plates_vintage",
+      "title": "Matrícula de coche polaca PY 65078",
+      "description": "Matrícula europea polaca original PY 65078 en buen estado.",
+      "price": 35,
+      "category": "Coches",
+      "subCategory": "Matrículas",
+      "condition": "Buen estado",
+      "imageName": "c_5",
+      "images": [
+        "c_5"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222206",
+      "sellerId": "11111111-1111-1111-1111-111111111106",
+      "sellerName": "f1_paddock_carlos",
+      "title": "Coche de F1 Williams Carlos Sainz",
+      "description": "Monoplaza de Fórmula 1 Williams edición Carlos Sainz nuevo.",
+      "price": 48,
+      "category": "Coches",
+      "subCategory": "Miniaturas",
+      "condition": "Nuevo",
+      "imageName": "c_6",
+      "images": [
+        "c_6"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222207",
+      "sellerId": "11111111-1111-1111-1111-111111111107",
+      "sellerName": "stuttgart_keys",
+      "title": "Llavero Porsche Oficial Verde Roble Metalizado",
+      "description": "Llavero oficial Porsche en acabado Verde Roble Metalizado, sin abrir.",
+      "price": 10,
+      "category": "Coches",
+      "subCategory": "Otros",
+      "condition": "Sin abrir",
+      "imageName": "c_7",
+      "images": [
+        "c_7",
+        "c_7_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222208",
+      "sellerId": "11111111-1111-1111-1111-111111111108",
+      "sellerName": "brick_hypercars",
+      "title": "LEGO Technic Koenigsegg Sadair's Spear Precintado",
+      "description": "Set de construcción LEGO Technic Koenigsegg Sadair's Spear nuevo y precintado.",
+      "price": 445,
+      "category": "Coches",
+      "subCategory": "Miniaturas",
+      "condition": "Sin abrir",
+      "imageName": "c_8",
+      "images": [
+        "c_8",
+        "c_8_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222209",
+      "sellerId": "11111111-1111-1111-1111-111111111109",
+      "sellerName": "technic_garage",
+      "title": "LEGO Technic Ford Bronco 42213 nuevo",
+      "description": "Set LEGO Technic Ford Bronco referencia 42213 completamente nuevo.",
+      "price": 50,
+      "category": "Coches",
+      "subCategory": "Miniaturas",
+      "condition": "Nuevo",
+      "imageName": "c_9",
+      "images": [
+        "c_9"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333301",
+      "sellerId": "11111111-1111-1111-1111-111111111110",
+      "sellerName": "autografos_liga",
+      "title": "Cromo de Gerard López Firmado",
+      "description": "Cromo original de colección firmado por Gerard López.",
+      "price": 5,
+      "category": "Fútbol",
+      "subCategory": "Cartas",
+      "condition": "Buen estado",
+      "imageName": "f_1",
+      "images": [
+        "f_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333302",
+      "sellerId": "11111111-1111-1111-1111-111111111111",
+      "sellerName": "panini_vault",
+      "title": "Lote de 63 cromos de fútbol",
+      "description": "Pack completo de 63 cromos variados de fútbol en estado impecable.",
+      "price": 10,
+      "category": "Fútbol",
+      "subCategory": "Cartas",
+      "condition": "Como nuevo",
+      "imageName": "f_2",
+      "images": [
+        "f_2"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333303",
+      "sellerId": "11111111-1111-1111-1111-111111111112",
+      "sellerName": "porto_cards365",
+      "title": "Cromo Panini FIFA 365 Diogo Costa",
+      "description": "Carta oficial Panini FIFA 365 de Diogo Costa en estado nuevo.",
+      "price": 5,
+      "category": "Fútbol",
+      "subCategory": "Cartas",
+      "condition": "Nuevo",
+      "imageName": "f_3",
+      "images": [
+        "f_3"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333304",
+      "sellerId": "11111111-1111-1111-1111-111111111113",
+      "sellerName": "reddevil_tcg",
+      "title": "Cromo Panini FIFA 365 Bruno Fernandes CARTA ROJA",
+      "description": "Edición especial Carta Roja Panini FIFA 365 de Bruno Fernandes.",
+      "price": 8.5,
+      "category": "Fútbol",
+      "subCategory": "Cartas",
+      "condition": "Nuevo",
+      "imageName": "f_4",
+      "images": [
+        "f_4"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333305",
+      "sellerId": "11111111-1111-1111-1111-111111111114",
+      "sellerName": "italia90_relics",
+      "title": "Balón Etrusco 1990",
+      "description": "Balón clásico conmemorativo Etrusco Único Mundial Italia 1990.",
+      "price": 40,
+      "category": "Fútbol",
+      "subCategory": "Balones",
+      "condition": "Sin abrir",
+      "imageName": "f_5",
+      "images": [
+        "f_5"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333306",
+      "sellerId": "11111111-1111-1111-1111-111111111115",
+      "sellerName": "pro_matchballs",
+      "title": "Balón de fútbol",
+      "description": "Balón de fútbol de entrenamiento y colección completamente nuevo.",
+      "price": 13,
+      "category": "Fútbol",
+      "subCategory": "Balones",
+      "condition": "Nuevo",
+      "imageName": "f_6",
+      "images": [
+        "f_6"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333307",
+      "sellerId": "11111111-1111-1111-1111-111111111116",
+      "sellerName": "chamartin_memorabilia",
+      "title": "Balón de Fútbol Firmado Real Madrid",
+      "description": "Balón oficial del Real Madrid con firmas de la plantilla.",
+      "price": 10,
+      "category": "Fútbol",
+      "subCategory": "Balones",
+      "condition": "Nuevo",
+      "imageName": "f_7",
+      "images": [
+        "f_7"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333308",
+      "sellerId": "11111111-1111-1111-1111-111111111117",
+      "sellerName": "anfield_kits",
+      "title": "Camiseta de fútbol Liverpool FC Nike",
+      "description": "Camiseta oficial Nike del Liverpool FC en muy buen estado.",
+      "price": 9,
+      "category": "Fútbol",
+      "subCategory": "Camisetas",
+      "condition": "Buen estado",
+      "imageName": "f_8",
+      "images": [
+        "f_8"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333309",
+      "sellerId": "11111111-1111-1111-1111-111111111118",
+      "sellerName": "nordic_jerseys",
+      "title": "Camiseta Selección Noruega Nike",
+      "description": "Camiseta oficial Nike de la Selección de Noruega sin abrir.",
+      "price": 25,
+      "category": "Fútbol",
+      "subCategory": "Camisetas",
+      "condition": "Sin abrir",
+      "imageName": "f_9",
+      "images": [
+        "f_9"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333310",
+      "sellerId": "11111111-1111-1111-1111-111111111119",
+      "sellerName": "heliopolis_vintage",
+      "title": "Camiseta futbol Betis Valladolid",
+      "description": "Camiseta de colección encuentro Betis - Valladolid en buen estado.",
+      "price": 20,
+      "category": "Fútbol",
+      "subCategory": "Camisetas",
+      "condition": "Buen estado",
+      "imageName": "f_10",
+      "images": [
+        "f_10"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333311",
+      "sellerId": "11111111-1111-1111-1111-111111111120",
+      "sellerName": "galeria_14",
+      "title": "Camiseta Retro Real Madrid Guti",
+      "description": "Camiseta retro Adidas blanca del Real Madrid dorsal Guti, talla M.",
+      "price": 25,
+      "category": "Fútbol",
+      "subCategory": "Camisetas",
+      "condition": "Como nuevo",
+      "imageName": "f_11",
+      "images": [
+        "f_11",
+        "f_11_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333312",
+      "sellerId": "11111111-1111-1111-1111-111111111121",
+      "sellerName": "d10s_figures",
+      "title": "Figura articulada de Messi",
+      "description": "Figura articulada de colección de Leo Messi como nueva.",
+      "price": 8,
+      "category": "Fútbol",
+      "subCategory": "Figuras",
+      "condition": "Como nuevo",
+      "imageName": "f_12",
+      "images": [
+        "f_12",
+        "f_12_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333313",
+      "sellerId": "11111111-1111-1111-1111-111111111122",
+      "sellerName": "arte_verdiblanco",
+      "title": "Figura de Acción Joaquín Real Betis",
+      "description": "Figura de acción oficial de Joaquín Sánchez del Real Betis en su blister.",
+      "price": 35,
+      "category": "Fútbol",
+      "subCategory": "Figuras",
+      "condition": "Sin abrir",
+      "imageName": "f_13",
+      "images": [
+        "f_13",
+        "f_13_1"
+      ],
+      "isSold": false
+    },
+    {
+      "id": "33333333-3333-3333-3333-333333333314",
+      "sellerId": "11111111-1111-1111-1111-111111111123",
+      "sellerName": "kylian_collectibles",
+      "title": "Figura de Acción Mbappé Real Madrid",
+      "description": "Figura de acción oficial de Kylian Mbappé equipación Real Madrid sin abrir.",
+      "price": 20,
+      "category": "Fútbol",
+      "subCategory": "Figuras",
+      "condition": "Sin abrir",
+      "imageName": "f_14",
+      "images": [
+        "f_14",
+        "f_14_1"
+      ],
+      "isSold": false
+    }
+  ]
+}

@@ -3,9 +3,12 @@ package com.example.nole.di
 import com.example.nole.core.network.SupabaseProvider
 import com.example.nole.features.auth.domain.usecase.LoginUseCase
 import com.example.nole.features.auth.domain.usecase.RegisterUseCase
+import com.example.nole.features.marketplace.data.repository.InMemoryMarketplaceRepositoryImpl
 import com.example.nole.features.marketplace.data.repository.MarketplaceRepositoryImpl
 import com.example.nole.features.marketplace.domain.repository.MarketplaceRepository
 import com.example.nole.features.marketplace.domain.usecase.FilterCatalogUseCase
+
+private const val USE_IN_MEMORY_DEMO_DB = true
 
 // DEPENDENCIAS COMPARTIDAS EN TODA LA APP
 interface AppContainer {
@@ -18,7 +21,11 @@ interface AppContainer {
 class DefaultAppContainer : AppContainer {
     private val supabaseProvider by lazy { SupabaseProvider() }
     override val marketplaceRepository: MarketplaceRepository by lazy {
-        MarketplaceRepositoryImpl(supabaseProvider)
+        if (USE_IN_MEMORY_DEMO_DB) {
+            InMemoryMarketplaceRepositoryImpl()
+        } else {
+            MarketplaceRepositoryImpl(supabaseProvider)
+        }
     }
     override val loginUseCase: LoginUseCase by lazy { LoginUseCase(marketplaceRepository) }
     override val registerUseCase: RegisterUseCase by lazy { RegisterUseCase(marketplaceRepository) }

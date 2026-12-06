@@ -13,6 +13,13 @@
     ]
   },
   {
+    "trigger": "rebaja",
+    "replies": [
+      "Puedo hacer un pequeño descuento si lo cerramos pronto.",
+      "Dime tu oferta y lo vemos."
+    ]
+  },
+  {
     "trigger": "disponible",
     "replies": [
       "Sí, sigue disponible ahora mismo.",
