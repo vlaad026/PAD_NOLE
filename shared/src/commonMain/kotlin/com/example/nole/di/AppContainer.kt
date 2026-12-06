@@ -1,11 +1,11 @@
 package com.example.nole.di
 
 import com.example.nole.core.network.SupabaseProvider
-import com.example.nole.data.repository.MarketplaceRepositoryImpl
-import com.example.nole.domain.repository.MarketplaceRepository
-import com.example.nole.domain.usecase.FilterCatalogUseCase
-import com.example.nole.domain.usecase.LoginUseCase
-import com.example.nole.domain.usecase.RegisterUseCase
+import com.example.nole.features.auth.domain.usecase.LoginUseCase
+import com.example.nole.features.auth.domain.usecase.RegisterUseCase
+import com.example.nole.features.marketplace.data.repository.MarketplaceRepositoryImpl
+import com.example.nole.features.marketplace.domain.repository.MarketplaceRepository
+import com.example.nole.features.marketplace.domain.usecase.FilterCatalogUseCase
 
 // DEPENDENCIAS COMPARTIDAS EN TODA LA APP
 interface AppContainer {

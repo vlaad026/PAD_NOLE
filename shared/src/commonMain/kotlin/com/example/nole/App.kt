@@ -16,14 +16,14 @@ import androidx.navigation.toRoute
 import com.example.nole.core.ui.NoleTheme
 import com.example.nole.di.AppContainer
 import com.example.nole.di.DefaultAppContainer
-import com.example.nole.features.chats.ChatsScreenRoot
-import com.example.nole.features.chats.ChatsViewModel
-import com.example.nole.features.dashboard.DashboardScreenRoot
-import com.example.nole.features.dashboard.DashboardViewModel
-import com.example.nole.features.exchange.ExchangeScreenRoot
-import com.example.nole.features.exchange.ExchangeViewModel
-import com.example.nole.features.login.LoginScreenRoot
-import com.example.nole.features.login.LoginViewModel
+import com.example.nole.features.auth.presentation.LoginScreenRoot
+import com.example.nole.features.auth.presentation.LoginViewModel
+import com.example.nole.features.chats.presentation.ChatsScreenRoot
+import com.example.nole.features.chats.presentation.ChatsViewModel
+import com.example.nole.features.marketplace.presentation.dashboard.DashboardScreenRoot
+import com.example.nole.features.marketplace.presentation.dashboard.DashboardViewModel
+import com.example.nole.features.marketplace.presentation.exchange.ExchangeScreenRoot
+import com.example.nole.features.marketplace.presentation.exchange.ExchangeViewModel
 
 
 // CONFIGURACIÓN DEL TEMA, CARGA INICIAL, CONTROL DE SESIÓN Y LA NAVEGACIÓN POR LA APP
