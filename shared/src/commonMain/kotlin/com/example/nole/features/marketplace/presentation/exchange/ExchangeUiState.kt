@@ -20,6 +20,7 @@ data class ExchangeUiState(
     val draftMessage: String = "",
     val messages: List<ChatMessage> = emptyList(),
     val isSold: Boolean = false,
+    val isOwnListing: Boolean = false,
     val showPurchaseDialog: Boolean = false,
     val purchaseMessage: String? = null,
     val isMissing: Boolean = false,

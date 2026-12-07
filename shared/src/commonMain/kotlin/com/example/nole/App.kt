@@ -3,6 +3,7 @@ package com.example.nole
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -24,28 +25,48 @@ import com.example.nole.features.marketplace.presentation.dashboard.DashboardScr
 import com.example.nole.features.marketplace.presentation.dashboard.DashboardViewModel
 import com.example.nole.features.marketplace.presentation.exchange.ExchangeScreenRoot
 import com.example.nole.features.marketplace.presentation.exchange.ExchangeViewModel
+import com.example.nole.features.marketplace.presentation.sell.SellItemScreenRoot
+import com.example.nole.features.marketplace.presentation.sell.SellItemViewModel
 
 
 // CONFIGURACIÓN DEL TEMA, CARGA INICIAL, CONTROL DE SESIÓN Y LA NAVEGACIÓN POR LA APP
 @Composable
 @Preview
-fun App(appContainer: AppContainer = DefaultAppContainer()) {
-    val repository = appContainer.marketplaceRepository
+fun App(appContainer: AppContainer? = null) {
+    // Una sola instancia por proceso de composición: evita recrear AuthRepository en cada recomposición.
+    val container = appContainer ?: remember { DefaultAppContainer() }
+    val repository = container.marketplaceRepository
     val navController = rememberNavController()
-    var huboSesion by remember { mutableStateOf(false) }
+    var authEpoch by remember { mutableIntStateOf(0) }
+    // Distingue cold start (null sin sesión previa) de logout real.
+    var hadSession by remember { mutableStateOf(false) }
     val currentUser by repository.currentUser.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        appContainer.marketplaceRepository.start()
+    fun navigateToLoginClearingStack() {
+        authEpoch += 1
+        navController.navigate(Route.Login) {
+            popUpTo(0) { inclusive = true }
+        }
     }
 
-    LaunchedEffect(currentUser?.id) {
+    fun navigateToDashboardClearingStack() {
+        navController.navigate(Route.Dashboard) {
+            popUpTo(0) { inclusive = true }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        container.marketplaceRepository.start()
+    }
+
+    // Navegación reactiva a la sesión: siempre que currentUser != null → Dashboard.
+    // No depende del flag isSuccess de un solo uso en LoginViewModel.
+    LaunchedEffect(currentUser) {
         if (currentUser != null) {
-            huboSesion = true
-        } else if (huboSesion) {
-            navController.navigate(Route.Login) {
-                popUpTo(0) { inclusive = true }
-            }
+            hadSession = true
+            navigateToDashboardClearingStack()
+        } else if (hadSession) {
+            navigateToLoginClearingStack()
         }
     }
 
@@ -54,21 +75,17 @@ fun App(appContainer: AppContainer = DefaultAppContainer()) {
             navController = navController,
             startDestination = Route.Login,
         ) {
-            // IR A DASHBOARD TRAS REGISTRARTE O INICIAR SESIÓN
+            // IR A DASHBOARD TRAS REGISTRARTE O INICIAR SESIÓN (vía LaunchedEffect(currentUser))
             composable<Route.Login> {
                 LoginScreenRoot(
-                    viewModel = viewModel {
+                    authKey = "login-$authEpoch",
+                    viewModel = viewModel(key = "login-$authEpoch") {
                         LoginViewModel(
-                            appContainer.loginUseCase,
-                            appContainer.registerUseCase,
+                            container.loginUseCase,
+                            container.registerUseCase,
                         )
                     },
                     onBackClick = {},
-                    onLoginSuccess = {
-                        navController.navigate(Route.Dashboard) {
-                            popUpTo<Route.Login> { inclusive = true }
-                        }
-                    },
                     showBack = false,
                 )
             }
@@ -77,15 +94,16 @@ fun App(appContainer: AppContainer = DefaultAppContainer()) {
                 DashboardScreenRoot(
                     viewModel = viewModel {
                         DashboardViewModel(
-                            appContainer.marketplaceRepository,
-                            appContainer.filterCatalogUseCase,
+                            container.marketplaceRepository,
+                            container.filterCatalogUseCase,
                         )
                     },
-                    onNavigateToLogin = {
-                        navController.navigate(Route.Login)
-                    },
+                    onNavigateToLogin = { navigateToLoginClearingStack() },
                     onNavigateToChats = {
                         navController.navigate(Route.Chats)
+                    },
+                    onNavigateToSell = {
+                        navController.navigate(Route.Sell)
                     },
                     onProductClick = { id ->
                         navController.navigate(Route.Exchange(id))
@@ -97,7 +115,7 @@ fun App(appContainer: AppContainer = DefaultAppContainer()) {
                 val route = backStackEntry.toRoute<Route.Exchange>()
                 ExchangeScreenRoot(
                     viewModel = viewModel {
-                        ExchangeViewModel(route.productId, appContainer.marketplaceRepository)
+                        ExchangeViewModel(route.productId, container.marketplaceRepository)
                     },
                     onBackClick = {
                         navController.popBackStack()
@@ -105,16 +123,14 @@ fun App(appContainer: AppContainer = DefaultAppContainer()) {
                     onNavigateToChats = {
                         navController.navigate(Route.Chats)
                     },
-                    onNavigateToLogin = {
-                        navController.navigate(Route.Login)
-                    },
+                    onNavigateToLogin = { navigateToLoginClearingStack() },
                 )
             }
 
             // DESDE CHATS PERMITE VOLVER A ATRÁS, AL DASHBOARD O AL EXCHANGE
             composable<Route.Chats> {
                 ChatsScreenRoot(
-                    viewModel = viewModel { ChatsViewModel(appContainer.marketplaceRepository) },
+                    viewModel = viewModel { ChatsViewModel(container.marketplaceRepository) },
                     onBackClick = {
                         navController.popBackStack()
                     },
@@ -125,6 +141,23 @@ fun App(appContainer: AppContainer = DefaultAppContainer()) {
                     },
                     onChatClick = { productId ->
                         navController.navigate(Route.Exchange(productId))
+                    },
+                )
+            }
+
+            composable<Route.Sell> {
+                SellItemScreenRoot(
+                    viewModel = viewModel {
+                        SellItemViewModel(container.marketplaceRepository)
+                    },
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onPublished = {
+                        navController.navigate(Route.Dashboard) {
+                            popUpTo<Route.Dashboard> { inclusive = false }
+                            launchSingleTop = true
+                        }
                     },
                 )
             }

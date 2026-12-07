@@ -162,7 +162,9 @@ fun ExchangeScreen(
                                     onBuyClick = { onAction(ExchangeAction.BuyClick) },
                                     modifier = Modifier.fillMaxSize(),
                                 )
-                                if (chatHidden) {
+                                val showChatFab = chatHidden &&
+                                    (!state.isOwnListing || state.messages.isNotEmpty())
+                                if (showChatFab) {
                                     FloatingActionButton(
                                         onClick = {
                                             scope.launch {
@@ -177,7 +179,11 @@ fun ExchangeScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(Res.drawable.ic_chat),
-                                            contentDescription = "Abrir chat con el vendedor",
+                                            contentDescription = if (state.isOwnListing) {
+                                                "Abrir chat del anuncio"
+                                            } else {
+                                                "Abrir chat con el vendedor"
+                                            },
                                         )
                                     }
                                 }
@@ -219,6 +225,7 @@ fun ExchangeScreen(
                                     sellerUsername = state.sellerUsername,
                                     messages = state.messages,
                                     draft = state.draftMessage,
+                                    isOwnListing = state.isOwnListing,
                                     onDraftChanged = { onAction(ExchangeAction.DraftChanged(it)) },
                                     onSend = { onAction(ExchangeAction.SendMessage) },
                                     modifier = Modifier
@@ -490,6 +497,20 @@ private fun ProductPane(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
+        if (state.isOwnListing) {
+            Text(
+                text = "Tu anuncio",
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .background(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(8.dp),
+                    )
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
         Text(
             text = state.priceLabel,
             color = MaterialTheme.colorScheme.secondary,
@@ -506,7 +527,11 @@ private fun ProductPane(
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium
         )
-        PurchaseAction(isSold = state.isSold, onBuyClick = onBuyClick)
+        PurchaseAction(
+            isSold = state.isSold,
+            isOwnListing = state.isOwnListing,
+            onBuyClick = onBuyClick,
+        )
     }
 }
 
@@ -514,38 +539,50 @@ private fun ProductPane(
 @Composable
 private fun PurchaseAction(
     isSold: Boolean,
+    isOwnListing: Boolean,
     onBuyClick: () -> Unit,
 ) {
-    if (isSold) {
-        Text(
-            text = "Vendido",
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium
-        )
-    } else {
-        Button(
-            onClick = onBuyClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_bag),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+    when {
+        isOwnListing -> {
             Text(
-                text = "Comprar",
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyLarge
+                text = "No puedes comprar tu propio anuncio",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyLarge,
             )
+        }
+        isSold -> {
+            Text(
+                text = "Vendido",
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        else -> {
+            Button(
+                onClick = onBuyClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_bag),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Comprar",
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
         }
     }
 }
@@ -580,12 +617,14 @@ private fun ChatPane(
     sellerUsername: String,
     messages: List<ChatMessage>,
     draft: String,
+    isOwnListing: Boolean,
     onDraftChanged: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fieldColors = noleFieldColors()
     val initial = sellerUsername.firstOrNull()?.uppercase().orEmpty()
+    val canStartSelfChat = !isOwnListing || messages.isNotEmpty()
 
     Column(modifier = modifier.background(MaterialTheme.colorScheme.background)) {
         Row(
@@ -609,12 +648,21 @@ private fun ChatPane(
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = sellerUsername,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isOwnListing) "Tu anuncio" else sellerUsername,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (isOwnListing) {
+                    Text(
+                        text = sellerUsername,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
         }
         Box(
             modifier = Modifier
@@ -629,16 +677,36 @@ private fun ChatPane(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (isOwnListing && messages.isEmpty()) {
+                Text(
+                    text = "No puedes iniciar un chat en tu propio anuncio.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             messages.forEach { message ->
                 MessageBubble(message)
             }
         }
-        MessageComposer(
-            draft = draft,
-            fieldColors = fieldColors,
-            onDraftChanged = onDraftChanged,
-            onSend = onSend
-        )
+        if (canStartSelfChat) {
+            MessageComposer(
+                draft = draft,
+                fieldColors = fieldColors,
+                onDraftChanged = onDraftChanged,
+                onSend = onSend
+            )
+        } else {
+            Text(
+                text = "Chat deshabilitado en tus anuncios",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            )
+        }
     }
 }
 

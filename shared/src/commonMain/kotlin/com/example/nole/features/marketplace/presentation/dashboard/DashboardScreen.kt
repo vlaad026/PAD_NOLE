@@ -76,6 +76,7 @@ import com.example.nole.features.marketplace.domain.model.MarketplaceSection
 import com.example.nole.features.marketplace.presentation.resolveDrawableResource
 import kotlinx.coroutines.launch
 import nole.shared.generated.resources.Res
+import nole.shared.generated.resources.ic_bag
 import nole.shared.generated.resources.ic_chat
 import nole.shared.generated.resources.ic_person
 import nole.shared.generated.resources.ic_search
@@ -88,6 +89,7 @@ fun DashboardScreenRoot(
     viewModel: DashboardViewModel,
     onNavigateToLogin: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
+    onNavigateToSell: () -> Unit = {},
     onProductClick: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -97,6 +99,7 @@ fun DashboardScreenRoot(
             when (action) {
                 DashboardAction.OnNavigateToLogin -> onNavigateToLogin()
                 DashboardAction.OnNavigateToChats -> onNavigateToChats()
+                DashboardAction.OnNavigateToSell -> onNavigateToSell()
                 is DashboardAction.OnProductClick -> onProductClick(action.productId)
                 else -> viewModel.onAction(action)
             }
@@ -150,6 +153,7 @@ fun DashboardScreen(
             onSectionSelected = { onAction(DashboardAction.SectionSelected(it)) },
             onSearchChanged = { onAction(DashboardAction.SearchChanged(it)) },
             onNavigateToChats = { onAction(DashboardAction.OnNavigateToChats) },
+            onNavigateToSell = { onAction(DashboardAction.OnNavigateToSell) },
             onNavigateToLogin = { onAction(DashboardAction.OnNavigateToLogin) },
             onLogoutClick = { confirmLogout = true },
         )
@@ -199,6 +203,8 @@ fun DashboardScreen(
                         }
                         ProductGrid(
                             products = state.visibleProducts,
+                            currentUserId = state.currentUserId,
+                            currentUsername = state.currentUsername,
                             onProductClick = { onAction(DashboardAction.OnProductClick(it)) },
                             modifier = Modifier
                                 .weight(1f)
@@ -276,6 +282,7 @@ private fun MarketplaceHeader(
     onSectionSelected: (MarketplaceSection) -> Unit,
     onSearchChanged: (String) -> Unit,
     onNavigateToChats: () -> Unit,
+    onNavigateToSell: () -> Unit,
     onNavigateToLogin: () -> Unit,
     onLogoutClick: () -> Unit,
 ) {
@@ -310,6 +317,7 @@ private fun MarketplaceHeader(
             HeaderActions(
                 state = state,
                 onNavigateToChats = onNavigateToChats,
+                onNavigateToSell = onNavigateToSell,
                 onNavigateToLogin = onNavigateToLogin,
                 onLogoutClick = onLogoutClick,
             )
@@ -338,9 +346,16 @@ private fun MarketplaceHeader(
 private fun HeaderActions(
     state: DashboardUiState,
     onNavigateToChats: () -> Unit,
+    onNavigateToSell: () -> Unit,
     onNavigateToLogin: () -> Unit,
     onLogoutClick: () -> Unit,
 ) {
+    HeaderActionButton(
+        text = "Publicar",
+        icon = painterResource(Res.drawable.ic_bag),
+        onClick = onNavigateToSell,
+    )
+    Spacer(modifier = Modifier.width(8.dp))
     HeaderActionButton(
         text = "Chats",
         icon = painterResource(Res.drawable.ic_chat),
@@ -595,6 +610,8 @@ private fun FilterCheckRow(
 @Composable
 private fun ProductGrid(
     products: List<CatalogItem>,
+    currentUserId: String?,
+    currentUsername: String?,
     onProductClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -619,6 +636,7 @@ private fun ProductGrid(
         items(items = products, key = { it.id }) { product ->
             ProductCard(
                 product = product,
+                isOwnListing = product.isOwnedBy(currentUserId, currentUsername),
                 onClick = { onProductClick(product.id) }
             )
         }
@@ -629,6 +647,7 @@ private fun ProductGrid(
 @Composable
 private fun ProductCard(
     product: CatalogItem,
+    isOwnListing: Boolean,
     onClick: () -> Unit,
 ) {
     val image = resolveDrawableResource(product.gallery.firstOrNull() ?: product.imageName)
@@ -656,6 +675,22 @@ private fun ProductCard(
                     .padding(8.dp),
                 contentScale = ContentScale.Fit
             )
+            if (isOwnListing) {
+                Text(
+                    text = "Tu anuncio",
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
         }
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
@@ -674,6 +709,16 @@ private fun ProductCard(
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
+            if (isOwnListing) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Sin compra ni chat propio",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

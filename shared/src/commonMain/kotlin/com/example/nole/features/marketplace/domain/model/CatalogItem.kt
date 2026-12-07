@@ -46,6 +46,17 @@ data class CatalogItem(
 
     val priceLabel: String
         get() = price.toEuroLabel()
+
+    fun isOwnedBy(userId: String?, username: String?): Boolean {
+        if (userId.isNullOrBlank() && username.isNullOrBlank()) return false
+        if (sellerId.isNotBlank() && !userId.isNullOrBlank() && sellerId == userId) return true
+        if (sellerName.isNotBlank() && !username.isNullOrBlank() &&
+            sellerName.equals(username, ignoreCase = true)
+        ) {
+            return true
+        }
+        return false
+    }
 }
 
 fun String.toMarketplaceSection(): MarketplaceSection {

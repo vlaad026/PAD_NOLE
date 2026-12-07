@@ -37,17 +37,26 @@ class LoginViewModel(
                 _uiState.update {
                     it.copy(
                         isRegisterMode = !it.isRegisterMode,
+                        isLoading = false,
                         errorMessage = null,
-                        confirmPassword = ""
+                        isSuccess = false,
+                        confirmPassword = "",
                     )
                 }
             }
             LoginAction.Submit -> submit()
             LoginAction.SuccessHandled -> {
+                // La navegación ya no depende de isSuccess; se mantiene por compatibilidad.
                 _uiState.update { it.copy(isSuccess = false) }
             }
             LoginAction.ResetToLogin -> {
-                _uiState.value = LoginUiState()
+                // Tras logout o reentrada: limpia loading / error / success locales.
+                // currentUser en AuthRepository es la fuente de verdad de sesión.
+                _uiState.value = LoginUiState(
+                    isLoading = false,
+                    errorMessage = null,
+                    isSuccess = false,
+                )
             }
         }
     }
@@ -56,7 +65,7 @@ class LoginViewModel(
         val state = _uiState.value
         if (state.isLoading) return
 
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, errorMessage = null, isSuccess = false) }
         viewModelScope.launch {
             val error = if (state.isRegisterMode) {
                 registerUseCase(state.email, state.password, state.confirmPassword)

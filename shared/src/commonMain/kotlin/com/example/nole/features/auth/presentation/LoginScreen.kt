@@ -28,20 +28,14 @@ fun LoginScreenRoot(
     viewModel: LoginViewModel,
     authKey: String = "login",
     onBackClick: () -> Unit = {},
-    onLoginSuccess: () -> Unit = {},
     showBack: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    // Tras logout / reentrada: limpia formularios y flags locales.
+    // La navegación al Dashboard la dispara App vía LaunchedEffect(currentUser).
     LaunchedEffect(authKey) {
         viewModel.onAction(LoginAction.ResetToLogin)
-    }
-
-    LaunchedEffect(state.isSuccess) {
-        if (state.isSuccess) {
-            onLoginSuccess()
-            viewModel.onAction(LoginAction.SuccessHandled)
-        }
     }
 
     LoginScreen(

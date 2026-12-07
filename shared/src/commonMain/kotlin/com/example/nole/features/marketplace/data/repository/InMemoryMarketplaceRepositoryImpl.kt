@@ -1,6 +1,8 @@
 package com.example.nole.features.marketplace.data.repository
 
 import com.example.nole.core.util.sha256Hex
+import com.example.nole.features.auth.data.InMemoryAuthRepository
+import com.example.nole.features.auth.data.StoredUser
 import com.example.nole.features.auth.domain.model.User
 import com.example.nole.features.chats.data.AutoReplyMatcher
 import com.example.nole.features.chats.domain.model.ChatMessage
@@ -29,9 +31,13 @@ import kotlin.time.Clock
 /**
  * Repositorio demo en RAM: el catálogo, compras y chats viven solo durante la sesión
  * del proceso y se reinician al cerrar/reabrir la app.
+ * Auth (usuarios + sesión) se delega a [InMemoryAuthRepository].
  */
 @OptIn(ExperimentalResourceApi::class)
-class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
+class InMemoryMarketplaceRepositoryImpl(
+    /** Misma instancia singleton que expone [com.example.nole.di.AppContainer.authRepository]. */
+    private val auth: InMemoryAuthRepository,
+) : MarketplaceRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val autoReplyMatcher = AutoReplyMatcher()
@@ -43,21 +49,18 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
     private var sessionGeneration = 0
     private var nextMessageId = 1
 
-    private val users = mutableListOf<DemoUser>()
-
     private val _items = MutableStateFlow<List<CatalogItem>>(emptyList())
     override val items: StateFlow<List<CatalogItem>> = _items.asStateFlow()
 
     private val _messages = MutableStateFlow<Map<String, List<ChatMessage>>>(emptyMap())
     override val messages: StateFlow<Map<String, List<ChatMessage>>> = _messages.asStateFlow()
 
-    private val _currentUser = MutableStateFlow<User?>(null)
-    override val currentUser: StateFlow<User?> = _currentUser.asStateFlow()
+    override val currentUser: StateFlow<User?> = auth.currentUser
 
     override fun logout() {
         sessionGeneration += 1
         _messages.value = emptyMap()
-        _currentUser.value = null
+        auth.logout()
     }
 
     override fun start() {
@@ -74,46 +77,29 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
 
     override suspend fun login(emailOrUsername: String, password: String): String? =
         withContext(Dispatchers.Default) {
-            val key = emailOrUsername.trim()
-            if (key.isEmpty() || password.isEmpty()) {
-                return@withContext "Por favor, rellena todos los campos"
-            }
             ensureSeedLoaded()
-            val hash = sha256Hex(password)
-            val match = users.firstOrNull { user ->
-                (user.email.equals(key, ignoreCase = true) ||
-                    user.username.equals(key, ignoreCase = true)) &&
-                    user.passwordHash == hash
-            } ?: return@withContext "Correo o contraseña incorrectos"
-            beginSession(User(id = match.id, username = match.username, email = match.email))
-            null
+            val error = auth.login(emailOrUsername, password)
+            if (error == null) {
+                onSessionStarted()
+            }
+            error
         }
 
     override suspend fun register(username: String, email: String, password: String): String? =
         withContext(Dispatchers.Default) {
-            val cleanEmail = email.trim()
-            if (cleanEmail.isEmpty() || password.isEmpty()) {
-                return@withContext "Por favor, rellena todos los campos"
-            }
             ensureSeedLoaded()
-            if (users.any { it.email.equals(cleanEmail, ignoreCase = true) }) {
-                return@withContext "Ese correo ya está registrado"
+            val error = auth.register(username, email, password)
+            if (error == null) {
+                onSessionStarted()
             }
-            val chosenUsername = availableUsername(username, cleanEmail)
-            val user = DemoUser(
-                id = newId(),
-                username = chosenUsername,
-                email = cleanEmail,
-                passwordHash = sha256Hex(password),
-            )
-            users += user
-            beginSession(User(id = user.id, username = user.username, email = user.email))
-            null
+            error
         }
 
     override suspend fun markSold(productId: String): Boolean = withContext(Dispatchers.Default) {
         val current = _items.value.find { it.id == productId } ?: return@withContext false
         if (current.isSold) return@withContext false
+        val buyer = auth.currentUser.value
+        if (current.isOwnedBy(buyer?.id, buyer?.username)) return@withContext false
         _items.update { list ->
             list.map { item ->
                 if (item.id == productId) item.copy(isSold = true) else item
@@ -123,7 +109,7 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
     }
 
     override suspend fun publish(item: CatalogItem): Boolean = withContext(Dispatchers.Default) {
-        val seller = _currentUser.value ?: return@withContext false
+        val seller = auth.currentUser.value ?: return@withContext false
         val sellerId = item.sellerId.ifBlank { seller.id }
         if (sellerId.isBlank()) return@withContext false
         val published = item.copy(
@@ -141,7 +127,7 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
         withContext(Dispatchers.Default) {
             val clean = text.trim()
             if (clean.isEmpty()) return@withContext false
-            val sender = _currentUser.value ?: return@withContext false
+            val sender = auth.currentUser.value ?: return@withContext false
             val item = _items.value.find { it.id == productId } ?: return@withContext false
             val receiverId = resolveReceiver(productId, sender.id, item.sellerId)
                 ?: return@withContext false
@@ -196,10 +182,10 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
         }
     }
 
-    private fun beginSession(user: User) {
+    /** Limpia chats locales al entrar en una sesión nueva (login/register). */
+    private fun onSessionStarted() {
         sessionGeneration += 1
         _messages.value = emptyMap()
-        _currentUser.value = user
     }
 
     private fun appendMessage(message: ChatMessage, productId: String) {
@@ -225,17 +211,6 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
         }
     }
 
-    private fun availableUsername(requested: String, email: String): String {
-        val base = requested.trim().ifBlank { email.substringBefore("@").trim() }.ifBlank { "user" }
-        var candidate = base
-        var attempt = 0
-        while (users.any { it.username.equals(candidate, ignoreCase = true) }) {
-            attempt += 1
-            candidate = base + attempt
-        }
-        return candidate
-    }
-
     private suspend fun ensureSeedLoaded() {
         if (seedLoaded) return
         loadSeed()
@@ -252,15 +227,16 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
                 println("NOLE in-memory seed: ${error.message}")
                 LocalCatalogSeed()
             }
-            users.clear()
-            users += seed.users.map { row ->
-                DemoUser(
-                    id = row.id.ifBlank { newId() },
-                    username = row.username,
-                    email = row.email,
-                    passwordHash = sha256Hex(row.password),
-                )
-            }
+            auth.replaceSeedUsers(
+                seed.users.map { row ->
+                    StoredUser(
+                        id = row.id.ifBlank { newId() },
+                        username = row.username,
+                        email = row.email,
+                        passwordHash = sha256Hex(row.password),
+                    )
+                },
+            )
             _items.value = seed.items.map { row ->
                 CatalogItem(
                     id = row.id.ifBlank { newId() },
@@ -285,13 +261,6 @@ class InMemoryMarketplaceRepositoryImpl : MarketplaceRepository {
 
     private fun newId(): String = Uuid.random().toString()
 }
-
-private data class DemoUser(
-    val id: String,
-    val username: String,
-    val email: String,
-    val passwordHash: String,
-)
 
 @Serializable
 private data class LocalCatalogSeed(

@@ -13,5 +13,6 @@ sealed interface DashboardAction {
     data object Logout : DashboardAction
     data object OnNavigateToLogin : DashboardAction
     data object OnNavigateToChats : DashboardAction
+    data object OnNavigateToSell : DashboardAction
     data class OnProductClick(val productId: String) : DashboardAction
 }

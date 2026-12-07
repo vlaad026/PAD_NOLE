@@ -57,12 +57,12 @@ class MarketplaceRepositoryImpl(
     private val _currentUser = MutableStateFlow<User?>(null)
     override val currentUser: StateFlow<User?> = _currentUser.asStateFlow()
 
-    // CIERRA LA SESIÓN ACTUAL, Y DETIENE LOS CHATS
+    // CIERRA LA SESIÓN ACTUAL POR COMPLETO Y DETIENE LOS CHATS
     override fun logout() {
         sessionGeneration += 1
         stopMessageSession()
         _messages.value = emptyMap()
-        _currentUser.value = null
+        _currentUser.value = null // isLoggedIn implícito: currentUser == null
     }
 
     // INICIA EL CATALOGO DE PRODUCTOS
@@ -133,6 +133,8 @@ class MarketplaceRepositoryImpl(
     override suspend fun markSold(productId: String): Boolean = withContext(ioDispatcher) {
         val current = _items.value.find { it.id == productId } ?: return@withContext false
         if (current.isSold) return@withContext false
+        val buyer = _currentUser.value
+        if (current.isOwnedBy(buyer?.id, buyer?.username)) return@withContext false
         try {
             client.from("catalog_items").update(SoldPatch(isSold = true)) {
                 filter { eq("id", productId) }

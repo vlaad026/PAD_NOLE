@@ -33,14 +33,16 @@ class ExchangeViewModel(
     val state: StateFlow<ExchangeUiState> = combine(
         repository.items,
         repository.messages,
+        repository.currentUser,
         local,
-    ) { items, messages, ui ->
+    ) { items, messages, user, ui ->
         val item = items.find { it.id == productId }
         if (item == null) {
             ExchangeUiState(productId = productId, isMissing = true)
         } else {
             val gallery = item.gallery
             val index = if (gallery.isEmpty()) 0 else ui.imageIndex.mod(gallery.size)
+            val ownListing = item.isOwnedBy(user?.id, user?.username)
             ExchangeUiState(
                 productId = item.id,
                 title = item.title,
@@ -56,7 +58,8 @@ class ExchangeViewModel(
                 draftMessage = ui.draftMessage,
                 messages = messages[item.id].orEmpty(),
                 isSold = item.isSold,
-                showPurchaseDialog = ui.showPurchaseDialog && !item.isSold,
+                isOwnListing = ownListing,
+                showPurchaseDialog = ui.showPurchaseDialog && !item.isSold && !ownListing,
                 purchaseMessage = ui.purchaseMessage,
             )
         }
@@ -76,11 +79,21 @@ class ExchangeViewModel(
             ExchangeAction.NextImage -> shiftImage(1)
             is ExchangeAction.SelectImage -> local.update { it.copy(imageIndex = action.index) }
             ExchangeAction.BuyClick -> {
-                if (state.value.isSold) return
+                val current = state.value
+                if (current.isSold || current.isOwnListing) return
                 local.update { it.copy(showPurchaseDialog = true) }
             }
             ExchangeAction.DismissPurchase -> local.update { it.copy(showPurchaseDialog = false) }
             ExchangeAction.ConfirmPurchase -> {
+                if (state.value.isOwnListing) {
+                    local.update {
+                        it.copy(
+                            showPurchaseDialog = false,
+                            purchaseMessage = "No puedes comprar tu propio anuncio",
+                        )
+                    }
+                    return
+                }
                 viewModelScope.launch {
                     val sold = repository.markSold(productId)
                     local.update {
@@ -96,7 +109,15 @@ class ExchangeViewModel(
             ExchangeAction.SendMessage -> {
                 val text = local.value.draftMessage
                 if (text.isBlank()) return
-                val loggedIn = repository.currentUser.value != null
+                val current = state.value
+                val user = repository.currentUser.value
+                if (current.isOwnListing && !hasExternalChatParticipant(current, user?.id)) {
+                    local.update {
+                        it.copy(purchaseMessage = "No puedes chatear en tu propio anuncio")
+                    }
+                    return
+                }
+                val loggedIn = user != null
                 viewModelScope.launch {
                     val sent = repository.sendMessage(productId, text)
                     local.update {
@@ -114,6 +135,17 @@ class ExchangeViewModel(
                     }
                 }
             }
+        }
+    }
+
+    private fun hasExternalChatParticipant(
+        current: ExchangeUiState,
+        userId: String?,
+    ): Boolean {
+        if (userId.isNullOrBlank()) return false
+        return current.messages.any { message ->
+            (message.senderId.isNotBlank() && message.senderId != userId) ||
+                (message.receiverId.isNotBlank() && message.receiverId != userId)
         }
     }
 

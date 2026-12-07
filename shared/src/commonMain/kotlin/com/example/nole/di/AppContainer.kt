@@ -1,6 +1,7 @@
 package com.example.nole.di
 
 import com.example.nole.core.network.SupabaseProvider
+import com.example.nole.features.auth.data.InMemoryAuthRepository
 import com.example.nole.features.auth.domain.usecase.LoginUseCase
 import com.example.nole.features.auth.domain.usecase.RegisterUseCase
 import com.example.nole.features.marketplace.data.repository.InMemoryMarketplaceRepositoryImpl
@@ -12,6 +13,8 @@ private const val USE_IN_MEMORY_DEMO_DB = true
 
 // DEPENDENCIAS COMPARTIDAS EN TODA LA APP
 interface AppContainer {
+    /** Única instancia de auth en memoria para toda la vida del contenedor. */
+    val authRepository: InMemoryAuthRepository
     val marketplaceRepository: MarketplaceRepository
     val loginUseCase: LoginUseCase
     val registerUseCase: RegisterUseCase
@@ -20,9 +23,13 @@ interface AppContainer {
 
 class DefaultAppContainer : AppContainer {
     private val supabaseProvider by lazy { SupabaseProvider() }
+
+    // Singleton en memoria: Login (vía use cases) y logout (Dashboard/Settings) comparten esta instancia.
+    override val authRepository: InMemoryAuthRepository = InMemoryAuthRepository()
+
     override val marketplaceRepository: MarketplaceRepository by lazy {
         if (USE_IN_MEMORY_DEMO_DB) {
-            InMemoryMarketplaceRepositoryImpl()
+            InMemoryMarketplaceRepositoryImpl(authRepository)
         } else {
             MarketplaceRepositoryImpl(supabaseProvider)
         }

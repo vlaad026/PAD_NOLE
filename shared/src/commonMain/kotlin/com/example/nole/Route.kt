@@ -15,4 +15,7 @@ sealed interface Route {
 
     @Serializable
     data object Chats : Route
+
+    @Serializable
+    data object Sell : Route
 }

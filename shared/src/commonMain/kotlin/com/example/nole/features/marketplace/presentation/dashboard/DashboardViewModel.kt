@@ -38,6 +38,7 @@ class DashboardViewModel(
                 priceFrom = current.appliedPriceFrom?.toDouble(),
                 priceTo = current.appliedPriceTo?.toDouble(),
             ),
+            currentUserId = user?.id,
             currentUsername = user?.username,
         )
     }.stateIn(
@@ -110,6 +111,7 @@ class DashboardViewModel(
             DashboardAction.Logout -> repository.logout()
             DashboardAction.OnNavigateToLogin,
             DashboardAction.OnNavigateToChats,
+            DashboardAction.OnNavigateToSell,
             is DashboardAction.OnProductClick -> Unit
         }
     }
