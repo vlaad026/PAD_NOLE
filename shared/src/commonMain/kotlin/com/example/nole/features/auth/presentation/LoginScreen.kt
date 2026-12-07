@@ -90,118 +90,109 @@ fun LoginScreen(
         },
         containerColor = colors.background
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(Res.drawable.nole_blanco),
-                contentDescription = "Logo NOLE",
+            Column(
                 modifier = Modifier
-                    .size(150.dp)
-                    .padding(bottom = 12.dp)
-            )
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.nole_blanco),
+                    contentDescription = "Logo NOLE",
+                    modifier = Modifier
+                        .size(150.dp)
+                        .padding(bottom = 12.dp)
+                )
 
+                Text(
+                    text = if (state.isRegisterMode) "Crear una cuenta" else "Iniciar sesión",
+                    color = colors.onBackground,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
 
-            Text(
-                text = if (state.isRegisterMode) "Crear una cuenta" else "Iniciar sesión",
-                color = colors.onBackground,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-
-            OutlinedTextField(
-                value = state.email,
-                onValueChange = { onAction(LoginAction.EmailChanged(it)) },
-                label = { Text("Correo Electrónico") },
-                singleLine = true,
-                colors = customTextFieldColors,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-
-            OutlinedTextField(
-                value = state.password,
-                onValueChange = { onAction(LoginAction.PasswordChanged(it)) },
-                label = { Text("Contraseña") },
-                singleLine = true,
-                colors = customTextFieldColors,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-
-            if (state.isRegisterMode) {
-                Spacer(modifier = Modifier.height(16.dp))
-
+                Spacer(modifier = Modifier.height(24.dp))
 
                 OutlinedTextField(
-                    value = state.confirmPassword,
-                    onValueChange = { onAction(LoginAction.ConfirmPasswordChanged(it)) },
-                    label = { Text("Confirmar Contraseña") },
+                    value = state.email,
+                    onValueChange = { onAction(LoginAction.EmailChanged(it)) },
+                    label = { Text("Correo Electrónico") },
+                    singleLine = true,
+                    colors = customTextFieldColors,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = state.password,
+                    onValueChange = { onAction(LoginAction.PasswordChanged(it)) },
+                    label = { Text("Contraseña") },
                     singleLine = true,
                     colors = customTextFieldColors,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
 
+                if (state.isRegisterMode) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
-            state.errorMessage?.let { error ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+                    OutlinedTextField(
+                        value = state.confirmPassword,
+                        onValueChange = { onAction(LoginAction.ConfirmPasswordChanged(it)) },
+                        label = { Text("Confirmar Contraseña") },
+                        singleLine = true,
+                        colors = customTextFieldColors,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
+                state.errorMessage?.let { error ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
+                Button(
+                    onClick = { onAction(LoginAction.Submit) },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text(
+                        text = if (state.isRegisterMode) "Registrarse" else "Iniciar sesión",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
 
-            // Botón Principal;
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = { onAction(LoginAction.Submit) },
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = if (state.isRegisterMode) "Registrarse" else "Iniciar sesión",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-
-            // Botón de texto alternar modo en color Rosa Neón;
-
-            TextButton(onClick = { onAction(LoginAction.ToggleMode) }) {
-                Text(
-                    text = if (state.isRegisterMode) "¿Ya tienes cuenta? Inicia sesión" else "¿No tienes cuenta? Regístrate",
-                    color = colors.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
+                TextButton(onClick = { onAction(LoginAction.ToggleMode) }) {
+                    Text(
+                        text = if (state.isRegisterMode) "¿Ya tienes cuenta? Inicia sesión" else "¿No tienes cuenta? Regístrate",
+                        color = colors.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }

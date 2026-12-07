@@ -8,13 +8,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,15 +22,20 @@ import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,10 +47,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,9 +69,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.nole.features.chats.domain.model.ChatMessage
 import com.example.nole.core.ui.noleTextFieldColors
+import com.example.nole.features.chats.domain.model.ChatMessage
 import com.example.nole.features.marketplace.presentation.resolveDrawableResource
+import kotlinx.coroutines.launch
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_arrow_left
 import nole.shared.generated.resources.ic_arrow_right
@@ -73,8 +82,6 @@ import nole.shared.generated.resources.ic_person
 import nole.shared.generated.resources.ic_send
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-
-
 
 
 @Composable
@@ -98,19 +105,23 @@ fun ExchangeScreenRoot(
     )
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun ExchangeScreen(
     state: ExchangeUiState,
     onAction: (ExchangeAction) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
+    val scope = rememberCoroutineScope()
+    val chatHidden =
+        navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
 
     LaunchedEffect(state.purchaseMessage) {
         val message = state.purchaseMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         onAction(ExchangeAction.PurchaseMessageConsumed)
     }
-
 
     Box(
         modifier = Modifier
@@ -125,7 +136,6 @@ fun ExchangeScreen(
                 onNavigateToLogin = { onAction(ExchangeAction.OnNavigateToLogin) },
             )
 
-
             if (state.isMissing) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -135,44 +145,94 @@ fun ExchangeScreen(
                     )
                 }
             } else {
-                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    val isCompact = maxWidth < 600.dp
-                    if (!isCompact) {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            ProductPane(
-                                state = state,
-                                onPreviousImage = { onAction(ExchangeAction.PreviousImage) },
-                                onNextImage = { onAction(ExchangeAction.NextImage) },
-                                onSelectImage = { onAction(ExchangeAction.SelectImage(it)) },
-                                onBuyClick = { onAction(ExchangeAction.BuyClick) },
-                                modifier = Modifier.weight(1f).fillMaxHeight()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .fillMaxHeight()
-                                    .background(MaterialTheme.colorScheme.outline)
-                            )
-                            ChatPane(
-                                sellerUsername = state.sellerUsername,
-                                messages = state.messages,
-                                draft = state.draftMessage,
-                                onDraftChanged = { onAction(ExchangeAction.DraftChanged(it)) },
-                                onSend = { onAction(ExchangeAction.SendMessage) },
-                                modifier = Modifier.weight(1f).fillMaxHeight()
-                            )
+                SupportingPaneScaffold(
+                    directive = navigator.scaffoldDirective,
+                    value = navigator.scaffoldValue,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    mainPane = {
+                        AnimatedPane {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                ProductPane(
+                                    state = state,
+                                    onPreviousImage = { onAction(ExchangeAction.PreviousImage) },
+                                    onNextImage = { onAction(ExchangeAction.NextImage) },
+                                    onSelectImage = { onAction(ExchangeAction.SelectImage(it)) },
+                                    onBuyClick = { onAction(ExchangeAction.BuyClick) },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                if (chatHidden) {
+                                    FloatingActionButton(
+                                        onClick = {
+                                            scope.launch {
+                                                navigator.navigateTo(SupportingPaneScaffoldRole.Supporting)
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(16.dp),
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_chat),
+                                            contentDescription = "Abrir chat con el vendedor",
+                                        )
+                                    }
+                                }
+                            }
                         }
-                    } else {
-                        CompactExchange(
-                            state = state,
-                            onAction = onAction,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
+                    },
+                    supportingPane = {
+                        AnimatedPane {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (navigator.scaffoldValue[SupportingPaneScaffoldRole.Main] ==
+                                    PaneAdaptedValue.Hidden
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        IconButton(
+                                            onClick = {
+                                                scope.launch { navigator.navigateBack() }
+                                            },
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                                contentDescription = "Volver al artículo",
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                        Text(
+                                            text = "Chat",
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                    }
+                                }
+                                ChatPane(
+                                    sellerUsername = state.sellerUsername,
+                                    messages = state.messages,
+                                    draft = state.draftMessage,
+                                    onDraftChanged = { onAction(ExchangeAction.DraftChanged(it)) },
+                                    onSend = { onAction(ExchangeAction.SendMessage) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .imePadding()
+                                        .navigationBarsPadding(),
+                                )
+                            }
+                        }
+                    },
+                )
             }
         }
-
 
         SnackbarHost(
             hostState = snackbarHostState,
@@ -188,7 +248,6 @@ fun ExchangeScreen(
             )
         }
     }
-
 
     if (state.showPurchaseDialog) {
         AlertDialog(
@@ -288,134 +347,6 @@ private fun ExchangeHeader(
 
 
 @Composable
-private fun CompactExchange(
-    state: ExchangeUiState,
-    onAction: (ExchangeAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            ProductPane(
-                state = state,
-                onPreviousImage = { onAction(ExchangeAction.PreviousImage) },
-                onNextImage = { onAction(ExchangeAction.NextImage) },
-                onSelectImage = { onAction(ExchangeAction.SelectImage(it)) },
-                onBuyClick = { onAction(ExchangeAction.BuyClick) },
-                imageHeight = 250.dp,
-                showPurchase = false,
-                scrollable = false,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SellerOfferCard(
-                state = state,
-                onBuyClick = { onAction(ExchangeAction.BuyClick) },
-            )
-            CompactChat(
-                sellerUsername = state.sellerUsername,
-                messages = state.messages,
-            )
-        }
-        MessageComposer(
-            draft = state.draftMessage,
-            fieldColors = noleFieldColors(),
-            onDraftChanged = { onAction(ExchangeAction.DraftChanged(it)) },
-            onSend = { onAction(ExchangeAction.SendMessage) },
-            modifier = Modifier
-                .imePadding()
-                .navigationBarsPadding(),
-        )
-    }
-}
-
-
-@Composable
-private fun SellerOfferCard(
-    state: ExchangeUiState,
-    onBuyClick: () -> Unit,
-) {
-    val initial = state.sellerUsername.firstOrNull()?.uppercase().orEmpty()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = initial,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = state.sellerUsername,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        Text(
-            text = state.priceLabel,
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
-        PurchaseAction(isSold = state.isSold, onBuyClick = onBuyClick)
-    }
-}
-
-
-@Composable
-private fun CompactChat(
-    sellerUsername: String,
-    messages: List<ChatMessage>,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_chat),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = sellerUsername,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        messages.forEach { message ->
-            MessageBubble(message = message, maxBubbleWidth = 280.dp)
-        }
-    }
-}
-
-
-@Composable
 private fun ProductPane(
     state: ExchangeUiState,
     onPreviousImage: () -> Unit,
@@ -423,8 +354,6 @@ private fun ProductPane(
     onSelectImage: (Int) -> Unit,
     onBuyClick: () -> Unit,
     imageHeight: Dp = 360.dp,
-    showPurchase: Boolean = true,
-    scrollable: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val images = state.images.ifEmpty { listOf(state.imageName).filter { it.isNotBlank() } }
@@ -443,10 +372,9 @@ private fun ProductPane(
         }
     }
 
-
     Column(
         modifier = modifier
-            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -556,41 +484,29 @@ private fun ProductPane(
             }
         }
 
-
         Text(
             text = state.title,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
-        if (showPurchase) {
-            Text(
-                text = state.priceLabel,
-                color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        if (!showPurchase) {
-            Text(
-                text = state.description,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        Text(
+            text = state.priceLabel,
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
         Text(
             text = listOf(state.subCategory, state.condition).filter { it.isNotBlank() }.joinToString(" · "),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
-        if (showPurchase) {
-            Text(
-                text = state.description,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            PurchaseAction(isSold = state.isSold, onBuyClick = onBuyClick)
-        }
+        Text(
+            text = state.description,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        PurchaseAction(isSold = state.isSold, onBuyClick = onBuyClick)
     }
 }
 
@@ -670,7 +586,6 @@ private fun ChatPane(
 ) {
     val fieldColors = noleFieldColors()
     val initial = sellerUsername.firstOrNull()?.uppercase().orEmpty()
-
 
     Column(modifier = modifier.background(MaterialTheme.colorScheme.background)) {
         Row(
@@ -830,4 +745,3 @@ private fun MessageComposer(
 
 @Composable
 private fun noleFieldColors() = noleTextFieldColors()
-

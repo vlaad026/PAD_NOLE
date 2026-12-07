@@ -1,15 +1,14 @@
 package com.example.nole.features.marketplace.presentation.dashboard
 
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,8 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -29,9 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,15 +40,23 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,15 +70,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.nole.core.ui.noleTextFieldColors
 import com.example.nole.features.marketplace.domain.model.CatalogItem
 import com.example.nole.features.marketplace.domain.model.MarketplaceSection
+import com.example.nole.features.marketplace.presentation.resolveDrawableResource
+import kotlinx.coroutines.launch
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_chat
 import nole.shared.generated.resources.ic_person
 import nole.shared.generated.resources.ic_search
 import nole.shared.generated.resources.nole_azul
-import com.example.nole.core.ui.noleTextFieldColors
-import com.example.nole.features.marketplace.presentation.resolveDrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 
@@ -96,12 +104,17 @@ fun DashboardScreenRoot(
     )
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun DashboardScreen(
     state: DashboardUiState,
     onAction: (DashboardAction) -> Unit,
 ) {
     var confirmLogout by remember { mutableStateOf(false) }
+    val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
+    val scope = rememberCoroutineScope()
+    val filtersHidden =
+        navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
 
     if (confirmLogout) {
         AlertDialog(
@@ -132,20 +145,99 @@ fun DashboardScreen(
             .background(MaterialTheme.colorScheme.background)
             .safeContentPadding()
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isCompact = maxWidth < 720.dp
-            Column(modifier = Modifier.fillMaxSize()) {
-                MarketplaceHeader(
-                    state = state,
-                    compact = isCompact,
-                    onSectionSelected = { onAction(DashboardAction.SectionSelected(it)) },
-                    onSearchChanged = { onAction(DashboardAction.SearchChanged(it)) },
-                    onNavigateToChats = { onAction(DashboardAction.OnNavigateToChats) },
-                    onNavigateToLogin = { onAction(DashboardAction.OnNavigateToLogin) },
-                    onLogoutClick = { confirmLogout = true },
-                )
-                if (!isCompact) {
-                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        MarketplaceHeader(
+            state = state,
+            onSectionSelected = { onAction(DashboardAction.SectionSelected(it)) },
+            onSearchChanged = { onAction(DashboardAction.SearchChanged(it)) },
+            onNavigateToChats = { onAction(DashboardAction.OnNavigateToChats) },
+            onNavigateToLogin = { onAction(DashboardAction.OnNavigateToLogin) },
+            onLogoutClick = { confirmLogout = true },
+        )
+        SupportingPaneScaffold(
+            directive = navigator.scaffoldDirective,
+            value = navigator.scaffoldValue,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            mainPane = {
+                AnimatedPane {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (filtersHidden) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            navigator.navigateTo(SupportingPaneScaffoldRole.Supporting)
+                                        }
+                                    },
+                                    modifier = Modifier.height(40.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.primary,
+                                    ),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.FilterList,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Filtros",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+                        ProductGrid(
+                            products = state.visibleProducts,
+                            onProductClick = { onAction(DashboardAction.OnProductClick(it)) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        )
+                    }
+                }
+            },
+            supportingPane = {
+                AnimatedPane {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (filtersHidden.not() &&
+                            navigator.scaffoldValue[SupportingPaneScaffoldRole.Main] == PaneAdaptedValue.Hidden
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        scope.launch { navigator.navigateBack() }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Volver al catálogo",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                Text(
+                                    text = "Filtros",
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                        }
                         FilterPanel(
                             state = state,
                             onCategoryChecked = { category, checked ->
@@ -156,40 +248,31 @@ fun DashboardScreen(
                             },
                             onPriceFromChanged = { onAction(DashboardAction.PriceFromChanged(it)) },
                             onPriceToChanged = { onAction(DashboardAction.PriceToChanged(it)) },
-                            onApplyFilters = { onAction(DashboardAction.ApplyFilters) },
+                            onApplyFilters = {
+                                onAction(DashboardAction.ApplyFilters)
+                                if (navigator.scaffoldValue[SupportingPaneScaffoldRole.Main] ==
+                                    PaneAdaptedValue.Hidden
+                                ) {
+                                    scope.launch { navigator.navigateBack() }
+                                }
+                            },
                             modifier = Modifier
-                                .width(280.dp)
-                                .fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.outline)
-                        )
-                        ProductGrid(
-                            products = state.visibleProducts,
-                            onProductClick = { onAction(DashboardAction.OnProductClick(it)) },
-                            modifier = Modifier.weight(1f).fillMaxSize()
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .widthIn(max = 320.dp),
                         )
                     }
-                } else {
-                    CompactCatalog(
-                        state = state,
-                        onAction = onAction,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
                 }
-            }
-        }
+            },
+        )
     }
 }
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MarketplaceHeader(
     state: DashboardUiState,
-    compact: Boolean,
     onSectionSelected: (MarketplaceSection) -> Unit,
     onSearchChanged: (String) -> Unit,
     onNavigateToChats: () -> Unit,
@@ -202,73 +285,35 @@ private fun MarketplaceHeader(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (compact) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.nole_azul),
-                    contentDescription = "NOLE",
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                HeaderActions(
-                    state = state,
-                    onNavigateToChats = onNavigateToChats,
-                    onNavigateToLogin = onNavigateToLogin,
-                    onLogoutClick = onLogoutClick,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SectionButton(
-                    text = MarketplaceSection.FUTBOL.title,
-                    selected = state.section == MarketplaceSection.FUTBOL,
-                    onClick = { onSectionSelected(MarketplaceSection.FUTBOL) },
-                    modifier = Modifier.weight(1f),
-                )
-                SectionButton(
-                    text = MarketplaceSection.COCHES.title,
-                    selected = state.section == MarketplaceSection.COCHES,
-                    onClick = { onSectionSelected(MarketplaceSection.COCHES) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.nole_azul),
-                    contentDescription = "NOLE",
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                SectionButton(
-                    text = MarketplaceSection.FUTBOL.title,
-                    selected = state.section == MarketplaceSection.FUTBOL,
-                    onClick = { onSectionSelected(MarketplaceSection.FUTBOL) }
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                SectionButton(
-                    text = MarketplaceSection.COCHES.title,
-                    selected = state.section == MarketplaceSection.COCHES,
-                    onClick = { onSectionSelected(MarketplaceSection.COCHES) }
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                HeaderActions(
-                    state = state,
-                    onNavigateToChats = onNavigateToChats,
-                    onNavigateToLogin = onNavigateToLogin,
-                    onLogoutClick = onLogoutClick,
-                )
-            }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.nole_azul),
+                contentDescription = "NOLE",
+                modifier = Modifier.size(36.dp)
+            )
+            SectionButton(
+                text = MarketplaceSection.FUTBOL.title,
+                selected = state.section == MarketplaceSection.FUTBOL,
+                onClick = { onSectionSelected(MarketplaceSection.FUTBOL) },
+            )
+            SectionButton(
+                text = MarketplaceSection.COCHES.title,
+                selected = state.section == MarketplaceSection.COCHES,
+                onClick = { onSectionSelected(MarketplaceSection.COCHES) },
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            HeaderActions(
+                state = state,
+                onNavigateToChats = onNavigateToChats,
+                onNavigateToLogin = onNavigateToLogin,
+                onLogoutClick = onLogoutClick,
+            )
         }
-
 
         OutlinedTextField(
             value = state.searchQuery,
@@ -399,65 +444,6 @@ private fun SectionButton(
 
 
 @Composable
-private fun CompactCatalog(
-    state: DashboardUiState,
-    onAction: (DashboardAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var filtersExpanded by remember { mutableStateOf(false) }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(168.dp),
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            FilterPanel(
-                state = state,
-                onCategoryChecked = { category, checked ->
-                    onAction(DashboardAction.CategoryChecked(category, checked))
-                },
-                onConditionChecked = { condition, checked ->
-                    onAction(DashboardAction.ConditionChecked(condition, checked))
-                },
-                onPriceFromChanged = { onAction(DashboardAction.PriceFromChanged(it)) },
-                onPriceToChanged = { onAction(DashboardAction.PriceToChanged(it)) },
-                onApplyFilters = { onAction(DashboardAction.ApplyFilters) },
-                collapsible = true,
-                expanded = filtersExpanded,
-                onHeaderClick = { filtersExpanded = !filtersExpanded },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (state.visibleProducts.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "No hay artículos con esos filtros",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-        } else {
-            items(items = state.visibleProducts, key = { it.id }) { product ->
-                ProductCard(
-                    product = product,
-                    onClick = { onAction(DashboardAction.OnProductClick(product.id)) },
-                )
-            }
-        }
-    }
-}
-
-
-@Composable
 private fun FilterPanel(
     state: DashboardUiState,
     onCategoryChecked: (String, Boolean) -> Unit,
@@ -465,9 +451,6 @@ private fun FilterPanel(
     onPriceFromChanged: (String) -> Unit,
     onPriceToChanged: (String) -> Unit,
     onApplyFilters: () -> Unit,
-    collapsible: Boolean = false,
-    expanded: Boolean = true,
-    onHeaderClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val checkboxColors = CheckboxDefaults.colors(
@@ -476,60 +459,25 @@ private fun FilterPanel(
         checkmarkColor = MaterialTheme.colorScheme.onPrimary
     )
 
-
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surface)
-            .then(if (collapsible) Modifier else Modifier.verticalScroll(rememberScrollState()))
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        if (collapsible) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onHeaderClick),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Filtros",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box(
-                        modifier = Modifier
-                            .width(36.dp)
-                            .height(2.dp)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                }
-                Icon(
-                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Filtros",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        } else {
-            Text(
-                text = "Filtros",
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Box(
-                modifier = Modifier
-                    .width(36.dp)
-                    .height(2.dp)
-                    .background(MaterialTheme.colorScheme.primary)
-            )
-        }
-
-        AnimatedVisibility(visible = !collapsible || expanded) {
-            Column {
-
+        Text(
+            text = "Filtros",
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .width(36.dp)
+                .height(2.dp)
+                .background(MaterialTheme.colorScheme.primary)
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
         Text(
@@ -546,7 +494,6 @@ private fun FilterPanel(
             )
         }
 
-
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "Estado",
@@ -561,7 +508,6 @@ private fun FilterPanel(
                 onCheckedChange = { checked -> onConditionChecked(condition, checked) }
             )
         }
-
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -590,10 +536,9 @@ private fun FilterPanel(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = noleFieldColors(),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth().weight(1f)
             )
         }
-
 
         state.filterError?.let { error ->
             Spacer(modifier = Modifier.height(8.dp))
@@ -603,7 +548,6 @@ private fun FilterPanel(
                 style = MaterialTheme.typography.bodySmall
             )
         }
-
 
         Spacer(modifier = Modifier.height(12.dp))
         Button(
@@ -618,8 +562,6 @@ private fun FilterPanel(
             )
         ) {
             Text(text = "Aplicar filtros", fontWeight = FontWeight.Bold)
-        }
-            }
         }
     }
 }
@@ -667,7 +609,6 @@ private fun ProductGrid(
         return
     }
 
-
     LazyVerticalGrid(
         columns = GridCells.Adaptive(168.dp),
         modifier = modifier,
@@ -691,7 +632,6 @@ private fun ProductCard(
     onClick: () -> Unit,
 ) {
     val image = resolveDrawableResource(product.gallery.firstOrNull() ?: product.imageName)
-
 
     Card(
         onClick = onClick,
