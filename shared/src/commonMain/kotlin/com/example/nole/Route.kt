@@ -18,4 +18,7 @@ sealed interface Route {
 
     @Serializable
     data object Sell : Route
+
+    @Serializable
+    data object Settings : Route
 }

@@ -63,6 +63,18 @@ class InMemoryMarketplaceRepositoryImpl(
         auth.logout()
     }
 
+    override suspend fun resetDemoData(): Boolean = withContext(Dispatchers.Default) {
+        try {
+            reloadSeed(force = true)
+            sessionGeneration += 1
+            _messages.value = emptyMap()
+            true
+        } catch (error: Exception) {
+            println("NOLE in-memory reset: ${error.message}")
+            false
+        }
+    }
+
     override fun start() {
         if (started) return
         started = true
@@ -216,10 +228,12 @@ class InMemoryMarketplaceRepositoryImpl(
         loadSeed()
     }
 
-    private suspend fun loadSeed() = withContext(Dispatchers.Default) {
-        if (seedLoaded) return@withContext
+    private suspend fun loadSeed() = reloadSeed(force = false)
+
+    private suspend fun reloadSeed(force: Boolean) = withContext(Dispatchers.Default) {
+        if (!force && seedLoaded) return@withContext
         seedMutex.withLock {
-            if (seedLoaded) return@withLock
+            if (!force && seedLoaded) return@withLock
             val seed = try {
                 val bytes = Res.readBytes("files/local_catalog_seed.json")
                 json.decodeFromString<LocalCatalogSeed>(bytes.decodeToString())

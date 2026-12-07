@@ -112,6 +112,7 @@ class DashboardViewModel(
             DashboardAction.OnNavigateToLogin,
             DashboardAction.OnNavigateToChats,
             DashboardAction.OnNavigateToSell,
+            DashboardAction.OnNavigateToSettings,
             is DashboardAction.OnProductClick -> Unit
         }
     }

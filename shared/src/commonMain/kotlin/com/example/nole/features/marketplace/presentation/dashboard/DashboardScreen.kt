@@ -29,9 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,7 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
@@ -54,15 +51,11 @@ import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,6 +83,7 @@ fun DashboardScreenRoot(
     onNavigateToLogin: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
     onNavigateToSell: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     onProductClick: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -100,6 +94,7 @@ fun DashboardScreenRoot(
                 DashboardAction.OnNavigateToLogin -> onNavigateToLogin()
                 DashboardAction.OnNavigateToChats -> onNavigateToChats()
                 DashboardAction.OnNavigateToSell -> onNavigateToSell()
+                DashboardAction.OnNavigateToSettings -> onNavigateToSettings()
                 is DashboardAction.OnProductClick -> onProductClick(action.productId)
                 else -> viewModel.onAction(action)
             }
@@ -113,34 +108,10 @@ fun DashboardScreen(
     state: DashboardUiState,
     onAction: (DashboardAction) -> Unit,
 ) {
-    var confirmLogout by remember { mutableStateOf(false) }
     val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
     val scope = rememberCoroutineScope()
     val filtersHidden =
         navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
-
-    if (confirmLogout) {
-        AlertDialog(
-            onDismissRequest = { confirmLogout = false },
-            title = { Text("Cerrar sesión") },
-            text = { Text("¿Seguro que quieres cerrar sesión?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmLogout = false
-                        onAction(DashboardAction.Logout)
-                    },
-                ) {
-                    Text("Cerrar sesión", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmLogout = false }) {
-                    Text("Cancelar")
-                }
-            },
-        )
-    }
 
     Column(
         modifier = Modifier
@@ -155,7 +126,7 @@ fun DashboardScreen(
             onNavigateToChats = { onAction(DashboardAction.OnNavigateToChats) },
             onNavigateToSell = { onAction(DashboardAction.OnNavigateToSell) },
             onNavigateToLogin = { onAction(DashboardAction.OnNavigateToLogin) },
-            onLogoutClick = { confirmLogout = true },
+            onNavigateToSettings = { onAction(DashboardAction.OnNavigateToSettings) },
         )
         SupportingPaneScaffold(
             directive = navigator.scaffoldDirective,
@@ -284,7 +255,7 @@ private fun MarketplaceHeader(
     onNavigateToChats: () -> Unit,
     onNavigateToSell: () -> Unit,
     onNavigateToLogin: () -> Unit,
-    onLogoutClick: () -> Unit,
+    onNavigateToSettings: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -319,7 +290,7 @@ private fun MarketplaceHeader(
                 onNavigateToChats = onNavigateToChats,
                 onNavigateToSell = onNavigateToSell,
                 onNavigateToLogin = onNavigateToLogin,
-                onLogoutClick = onLogoutClick,
+                onNavigateToSettings = onNavigateToSettings,
             )
         }
 
@@ -348,7 +319,7 @@ private fun HeaderActions(
     onNavigateToChats: () -> Unit,
     onNavigateToSell: () -> Unit,
     onNavigateToLogin: () -> Unit,
-    onLogoutClick: () -> Unit,
+    onNavigateToSettings: () -> Unit,
 ) {
     HeaderActionButton(
         text = "Publicar",
@@ -364,10 +335,9 @@ private fun HeaderActions(
     Spacer(modifier = Modifier.width(8.dp))
     if (state.currentUsername != null) {
         HeaderActionButton(
-            text = "Cerrar sesión",
-            icon = rememberVectorPainter(Icons.AutoMirrored.Filled.ExitToApp),
-            onClick = onLogoutClick,
-            contentColor = MaterialTheme.colorScheme.error,
+            text = "Ajustes",
+            icon = painterResource(Res.drawable.ic_person),
+            onClick = onNavigateToSettings,
         )
     } else {
         HeaderActionButton(

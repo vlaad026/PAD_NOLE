@@ -65,6 +65,9 @@ class MarketplaceRepositoryImpl(
         _currentUser.value = null // isLoggedIn implícito: currentUser == null
     }
 
+    /** Solo aplica al demo in-memory; el backend remoto no se reinicia desde la app. */
+    override suspend fun resetDemoData(): Boolean = false
+
     // INICIA EL CATALOGO DE PRODUCTOS
     override fun start() {
         if (started) return

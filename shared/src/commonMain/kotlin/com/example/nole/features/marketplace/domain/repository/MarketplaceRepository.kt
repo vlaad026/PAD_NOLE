@@ -14,6 +14,8 @@ interface MarketplaceRepository {
     suspend fun login(emailOrUsername: String, password: String): String?
     suspend fun register(username: String, email: String, password: String): String?
     fun logout()
+    /** Reinicia catálogo y chats demo en memoria sin cerrar la sesión activa. */
+    suspend fun resetDemoData(): Boolean
     suspend fun markSold(productId: String): Boolean
     suspend fun publish(item: CatalogItem): Boolean
     suspend fun sendMessage(productId: String, text: String): Boolean

@@ -27,6 +27,8 @@ import com.example.nole.features.marketplace.presentation.exchange.ExchangeScree
 import com.example.nole.features.marketplace.presentation.exchange.ExchangeViewModel
 import com.example.nole.features.marketplace.presentation.sell.SellItemScreenRoot
 import com.example.nole.features.marketplace.presentation.sell.SellItemViewModel
+import com.example.nole.features.settings.presentation.SettingsScreenRoot
+import com.example.nole.features.settings.presentation.SettingsViewModel
 
 
 // CONFIGURACIÓN DEL TEMA, CARGA INICIAL, CONTROL DE SESIÓN Y LA NAVEGACIÓN POR LA APP
@@ -105,6 +107,9 @@ fun App(appContainer: AppContainer? = null) {
                     onNavigateToSell = {
                         navController.navigate(Route.Sell)
                     },
+                    onNavigateToSettings = {
+                        navController.navigate(Route.Settings)
+                    },
                     onProductClick = { id ->
                         navController.navigate(Route.Exchange(id))
                     },
@@ -158,6 +163,20 @@ fun App(appContainer: AppContainer? = null) {
                             popUpTo<Route.Dashboard> { inclusive = false }
                             launchSingleTop = true
                         }
+                    },
+                )
+            }
+
+            composable<Route.Settings> {
+                SettingsScreenRoot(
+                    viewModel = viewModel {
+                        SettingsViewModel(
+                            container.marketplaceRepository,
+                            container.settingsRepository,
+                        )
+                    },
+                    onBackClick = {
+                        navController.popBackStack()
                     },
                 )
             }
