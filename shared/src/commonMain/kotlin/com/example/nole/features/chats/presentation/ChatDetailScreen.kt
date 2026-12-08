@@ -1,6 +1,5 @@
 package com.example.nole.features.chats.presentation
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
@@ -33,7 +33,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.nole.core.ui.noleTextFieldColors
 import com.example.nole.features.chats.domain.model.ChatMessage
-import com.example.nole.features.marketplace.presentation.resolveDrawableResource
+import com.example.nole.features.marketplace.presentation.CatalogItemImage
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_send
 import org.jetbrains.compose.resources.painterResource
@@ -192,8 +191,8 @@ private fun ProductChatHeader(state: ChatDetailUiState) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(
-            painter = painterResource(resolveDrawableResource(state.imageName)),
+        CatalogItemImage(
+            imageName = state.imageName,
             contentDescription = state.title,
             modifier = Modifier
                 .size(56.dp)

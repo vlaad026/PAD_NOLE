@@ -1,5 +1,10 @@
 package com.example.nole.features.settings.presentation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +46,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,10 +82,13 @@ fun SettingsScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptic = LocalHapticFeedback.current
     val fieldColors = noleTextFieldColors()
+    val statusBanner = state.statusMessage
 
     LaunchedEffect(state.statusMessage) {
         val message = state.statusMessage ?: return@LaunchedEffect
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         snackbarHostState.showSnackbar(message)
         onAction(SettingsAction.StatusMessageHandled)
     }
@@ -255,6 +266,25 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
+        }
+
+        AnimatedVisibility(
+            visible = statusBanner != null,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 72.dp),
+        ) {
+            Text(
+                text = statusBanner.orEmpty(),
+                color = colors.onPrimary,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.primary)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
 
         SnackbarHost(

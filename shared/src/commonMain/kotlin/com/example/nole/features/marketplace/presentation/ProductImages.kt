@@ -1,5 +1,18 @@
 package com.example.nole.features.marketplace.presentation
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import com.example.nole.core.media.isImageUri
+import com.example.nole.core.media.rememberImageBitmapFromUri
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.c_1
 import nole.shared.generated.resources.c_2
@@ -32,6 +45,50 @@ import nole.shared.generated.resources.f_7
 import nole.shared.generated.resources.f_8
 import nole.shared.generated.resources.f_9
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+/**
+ * Renders a catalog/preview image.
+ * `file://` / `content://` / http(s) load via [rememberImageBitmapFromUri] with no example fallback.
+ * Named drawables (`f_*` / `c_*`) use [resolveDrawableResource].
+ */
+@Composable
+fun CatalogItemImage(
+    imageName: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
+) {
+    if (imageName.isImageUri()) {
+        val bitmap = rememberImageBitmapFromUri(imageName)
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = contentDescription,
+                modifier = modifier,
+                contentScale = contentScale,
+            )
+        } else {
+            Box(
+                modifier = modifier.background(Color(0xFFF3F5F8)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Image,
+                    contentDescription = contentDescription,
+                    tint = Color(0xFF94A3B8),
+                )
+            }
+        }
+    } else {
+        Image(
+            painter = painterResource(resolveDrawableResource(imageName)),
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = contentScale,
+        )
+    }
+}
 
 fun resolveDrawableResource(imageName: String): DrawableResource {
     return when (imageName) {
@@ -65,6 +122,7 @@ fun resolveDrawableResource(imageName: String): DrawableResource {
         "f_13_1" -> Res.drawable.f_13_1
         "f_14" -> Res.drawable.f_14
         "f_14_1" -> Res.drawable.f_14_1
+        // Named presets only. Route file:// / content:// through CatalogItemImage.
         else -> if (imageName.startsWith("c_")) Res.drawable.c_8 else Res.drawable.f_1
     }
 }

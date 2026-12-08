@@ -58,6 +58,11 @@ import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +72,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
@@ -76,7 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.nole.core.ui.noleTextFieldColors
 import com.example.nole.features.chats.domain.model.ChatMessage
-import com.example.nole.features.marketplace.presentation.resolveDrawableResource
+import com.example.nole.features.marketplace.presentation.CatalogItemImage
 import kotlinx.coroutines.launch
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_arrow_left
@@ -87,6 +94,7 @@ import nole.shared.generated.resources.ic_person
 import nole.shared.generated.resources.ic_send
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+
 
 private const val DefaultDeliveryLabel = "A acordar"
 
@@ -121,9 +129,12 @@ fun ExchangeScreen(
     onAction: (ExchangeAction) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptic = LocalHapticFeedback.current
+    val purchaseBanner = state.purchaseMessage
 
     LaunchedEffect(state.purchaseMessage) {
         val message = state.purchaseMessage ?: return@LaunchedEffect
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         snackbarHostState.showSnackbar(message)
         onAction(ExchangeAction.PurchaseMessageConsumed)
     }
@@ -168,6 +179,25 @@ fun ExchangeScreen(
                         .fillMaxWidth(),
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = purchaseBanner != null,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 72.dp),
+        ) {
+            Text(
+                text = purchaseBanner.orEmpty(),
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
 
         SnackbarHost(
@@ -559,8 +589,8 @@ private fun ProductPane(
                     modifier = Modifier.fillMaxSize(),
                     userScrollEnabled = hasGallery,
                 ) { page ->
-                    Image(
-                        painter = painterResource(resolveDrawableResource(images[page])),
+                    CatalogItemImage(
+                        imageName = images[page],
                         contentDescription = state.title,
                         modifier = Modifier
                             .fillMaxSize()
@@ -626,8 +656,8 @@ private fun ProductPane(
             ) {
                 images.forEachIndexed { imagePosition, name ->
                     val selected = imagePosition == index
-                    Image(
-                        painter = painterResource(resolveDrawableResource(name)),
+                    CatalogItemImage(
+                        imageName = name,
                         contentDescription = "Foto ${imagePosition + 1}",
                         modifier = Modifier
                             .size(52.dp)

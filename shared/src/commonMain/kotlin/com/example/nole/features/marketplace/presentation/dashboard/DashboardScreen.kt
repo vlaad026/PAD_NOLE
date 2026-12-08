@@ -76,7 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.nole.core.ui.noleTextFieldColors
 import com.example.nole.features.marketplace.domain.model.CatalogItem
 import com.example.nole.features.marketplace.domain.model.MarketplaceSection
-import com.example.nole.features.marketplace.presentation.resolveDrawableResource
+import com.example.nole.features.marketplace.presentation.CatalogItemImage
 import kotlinx.coroutines.launch
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_bag
@@ -777,7 +777,7 @@ private fun ProductCard(
     isOwnListing: Boolean,
     onClick: () -> Unit,
 ) {
-    val image = resolveDrawableResource(product.gallery.firstOrNull() ?: product.imageName)
+    val imageName = product.gallery.firstOrNull() ?: product.imageName
 
     Card(
         onClick = onClick,
@@ -794,13 +794,13 @@ private fun ProductCard(
                 .background(Color(0xFFF3F5F8)),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(image),
+            CatalogItemImage(
+                imageName = imageName,
                 contentDescription = product.title,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(8.dp),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
             )
             if (isOwnListing) {
                 Text(

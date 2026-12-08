@@ -2,6 +2,7 @@ package com.example.nole.features.marketplace.presentation.sell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.nole.core.media.isImageUri
 import com.example.nole.features.marketplace.domain.model.CatalogItem
 import com.example.nole.features.marketplace.domain.model.MarketplaceSection
 import com.example.nole.features.marketplace.domain.repository.MarketplaceRepository
@@ -38,6 +39,8 @@ class SellItemViewModel(
                 _uiState.update { it.copy(condition = action.condition, errorMessage = null) }
             }
             is SellItemAction.ImageSelected -> {
+                // Gallery URIs (file:// / content://) become the active image and stay
+                // selected until the user picks another image or a preset.
                 _uiState.update { it.copy(imageName = action.imageName, errorMessage = null) }
             }
             SellItemAction.Submit -> submit()
@@ -56,7 +59,11 @@ class SellItemViewModel(
                 MarketplaceSection.FUTBOL -> SellFootballImages
                 MarketplaceSection.COCHES -> SellCarsImages
             }
-            val imageName = if (current.imageName in images) current.imageName else images.first()
+            val imageName = when {
+                current.imageName.isImageUri() -> current.imageName
+                current.imageName in images -> current.imageName
+                else -> images.first()
+            }
             current.copy(
                 section = section,
                 subCategory = subCategory,
