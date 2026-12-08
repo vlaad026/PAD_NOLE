@@ -4,6 +4,7 @@ sealed interface ExchangeAction {
     data object OnBackClick : ExchangeAction
     data object OnNavigateToChats : ExchangeAction
     data object OnNavigateToSettings : ExchangeAction
+    data object OnOpenChat : ExchangeAction
     data object PreviousImage : ExchangeAction
     data object NextImage : ExchangeAction
     data class SelectImage(val index: Int) : ExchangeAction

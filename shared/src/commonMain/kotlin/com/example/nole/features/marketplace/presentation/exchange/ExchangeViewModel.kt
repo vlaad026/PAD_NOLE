@@ -74,7 +74,8 @@ class ExchangeViewModel(
         when (action) {
             ExchangeAction.OnBackClick,
             ExchangeAction.OnNavigateToChats,
-            ExchangeAction.OnNavigateToSettings -> Unit
+            ExchangeAction.OnNavigateToSettings,
+            ExchangeAction.OnOpenChat -> Unit
             ExchangeAction.PreviousImage -> shiftImage(-1)
             ExchangeAction.NextImage -> shiftImage(1)
             is ExchangeAction.SelectImage -> local.update { it.copy(imageIndex = action.index) }

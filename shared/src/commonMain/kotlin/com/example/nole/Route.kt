@@ -14,6 +14,9 @@ sealed interface Route {
     data class Exchange(val productId: String) : Route
 
     @Serializable
+    data class ChatDetail(val productId: String) : Route
+
+    @Serializable
     data object Chats : Route
 
     @Serializable

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
@@ -30,6 +32,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,9 +41,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -49,9 +55,13 @@ import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -102,23 +112,43 @@ fun DashboardScreenRoot(
     )
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun DashboardScreen(
     state: DashboardUiState,
     onAction: (DashboardAction) -> Unit,
 ) {
-    val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
-    val scope = rememberCoroutineScope()
-    val filtersHidden =
-        navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
-
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeContentPadding()
+            .safeContentPadding(),
     ) {
+        val isCompact = maxWidth < 600.dp
+        if (isCompact) {
+            CompactDashboard(
+                state = state,
+                onAction = onAction,
+            )
+        } else {
+            WideDashboard(
+                state = state,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CompactDashboard(
+    state: DashboardUiState,
+    onAction: (DashboardAction) -> Unit,
+) {
+    var showFiltersSheet by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    Column(modifier = Modifier.fillMaxSize()) {
         MarketplaceHeader(
             state = state,
             onSectionSelected = { onAction(DashboardAction.SectionSelected(it)) },
@@ -127,6 +157,74 @@ fun DashboardScreen(
             onNavigateToSell = { onAction(DashboardAction.OnNavigateToSell) },
             onNavigateToLogin = { onAction(DashboardAction.OnNavigateToLogin) },
             onNavigateToSettings = { onAction(DashboardAction.OnNavigateToSettings) },
+            showFiltersButton = true,
+            onFiltersClick = { showFiltersSheet = true },
+        )
+        ProductGrid(
+            products = state.visibleProducts,
+            currentUserId = state.currentUserId,
+            currentUsername = state.currentUsername,
+            onProductClick = { onAction(DashboardAction.OnProductClick(it)) },
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        )
+    }
+
+    if (showFiltersSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showFiltersSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            FilterPanel(
+                state = state,
+                onCategoryChecked = { category, checked ->
+                    onAction(DashboardAction.CategoryChecked(category, checked))
+                },
+                onConditionChecked = { condition, checked ->
+                    onAction(DashboardAction.ConditionChecked(condition, checked))
+                },
+                onPriceFromChanged = { onAction(DashboardAction.PriceFromChanged(it)) },
+                onPriceToChanged = { onAction(DashboardAction.PriceToChanged(it)) },
+                onApplyFilters = {
+                    val from = state.priceFromInput.toIntOrNull()
+                    val to = state.priceToInput.toIntOrNull()
+                    val invalidRange = from != null && to != null && from > to
+                    onAction(DashboardAction.ApplyFilters)
+                    if (!invalidRange) {
+                        showFiltersSheet = false
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun WideDashboard(
+    state: DashboardUiState,
+    onAction: (DashboardAction) -> Unit,
+) {
+    val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
+    val scope = rememberCoroutineScope()
+    val filtersHidden =
+        navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        MarketplaceHeader(
+            state = state,
+            onSectionSelected = { onAction(DashboardAction.SectionSelected(it)) },
+            onSearchChanged = { onAction(DashboardAction.SearchChanged(it)) },
+            onNavigateToChats = { onAction(DashboardAction.OnNavigateToChats) },
+            onNavigateToSell = { onAction(DashboardAction.OnNavigateToSell) },
+            onNavigateToLogin = { onAction(DashboardAction.OnNavigateToLogin) },
+            onNavigateToSettings = { onAction(DashboardAction.OnNavigateToSettings) },
+            showFiltersButton = false,
         )
         SupportingPaneScaffold(
             directive = navigator.scaffoldDirective,
@@ -256,6 +354,8 @@ private fun MarketplaceHeader(
     onNavigateToSell: () -> Unit,
     onNavigateToLogin: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    showFiltersButton: Boolean = false,
+    onFiltersClick: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -294,21 +394,78 @@ private fun MarketplaceHeader(
             )
         }
 
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = onSearchChanged,
-            placeholder = { Text(state.searchHint) },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_search),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = onSearchChanged,
+                placeholder = { Text(state.searchHint) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_search),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                singleLine = true,
+                colors = noleFieldColors(),
+                modifier = Modifier.weight(1f)
+            )
+            if (showFiltersButton) {
+                FiltersButton(
+                    activeCount = state.activeFilterCount,
+                    onClick = onFiltersClick,
                 )
-            },
-            singleLine = true,
-            colors = noleFieldColors(),
-            modifier = Modifier.fillMaxWidth()
-        )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FiltersButton(
+    activeCount: Int,
+    onClick: () -> Unit,
+) {
+    BadgedBox(
+        badge = {
+            if (activeCount > 0) {
+                Badge {
+                    Text(
+                        text = activeCount.toString(),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        },
+    ) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.height(56.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.Default.FilterList,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "Filtros",
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 

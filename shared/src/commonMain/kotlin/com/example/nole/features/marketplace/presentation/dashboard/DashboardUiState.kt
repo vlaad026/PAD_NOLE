@@ -28,6 +28,14 @@ data class DashboardUiState(
     val filterCategories: List<String>
         get() = section?.categories
             ?: (MarketplaceSection.FUTBOL.categories + MarketplaceSection.COCHES.categories).distinct()
+
+    /** Categorías + estados + rango de precio aplicado (cuenta como 1). */
+    val activeFilterCount: Int
+        get() {
+            var count = selectedCategories.size + selectedConditions.size
+            if (appliedPriceFrom != null || appliedPriceTo != null) count += 1
+            return count
+        }
 }
 
 

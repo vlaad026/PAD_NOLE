@@ -19,6 +19,8 @@ import com.example.nole.di.AppContainer
 import com.example.nole.di.DefaultAppContainer
 import com.example.nole.features.auth.presentation.LoginScreenRoot
 import com.example.nole.features.auth.presentation.LoginViewModel
+import com.example.nole.features.chats.presentation.ChatDetailScreenRoot
+import com.example.nole.features.chats.presentation.ChatDetailViewModel
 import com.example.nole.features.chats.presentation.ChatsScreenRoot
 import com.example.nole.features.chats.presentation.ChatsViewModel
 import com.example.nole.features.marketplace.presentation.dashboard.DashboardScreenRoot
@@ -145,10 +147,25 @@ fun App(
                     onNavigateToSettings = {
                         navController.navigate(Route.Settings)
                     },
+                    onOpenChat = {
+                        navController.navigate(Route.ChatDetail(route.productId))
+                    },
                 )
             }
 
-            // DESDE CHATS PERMITE VOLVER A ATRÁS, AL DASHBOARD O AL EXCHANGE
+            composable<Route.ChatDetail> { backStackEntry ->
+                val route = backStackEntry.toRoute<Route.ChatDetail>()
+                ChatDetailScreenRoot(
+                    viewModel = viewModel(key = "chat-${route.productId}") {
+                        ChatDetailViewModel(route.productId, container.marketplaceRepository)
+                    },
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                )
+            }
+
+            // DESDE CHATS PERMITE VOLVER A ATRÁS, AL DASHBOARD O AL DETALLE DE CHAT
             composable<Route.Chats> {
                 ChatsScreenRoot(
                     viewModel = viewModel { ChatsViewModel(container.marketplaceRepository) },
@@ -161,7 +178,7 @@ fun App(
                         }
                     },
                     onChatClick = { productId ->
-                        navController.navigate(Route.Exchange(productId))
+                        navController.navigate(Route.ChatDetail(productId))
                     },
                 )
             }

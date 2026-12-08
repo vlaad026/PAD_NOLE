@@ -8,7 +8,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,9 +44,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
@@ -83,6 +88,8 @@ import nole.shared.generated.resources.ic_send
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+private const val DefaultDeliveryLabel = "A acordar"
+
 
 @Composable
 fun ExchangeScreenRoot(
@@ -90,6 +97,7 @@ fun ExchangeScreenRoot(
     onBackClick: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    onOpenChat: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ExchangeScreen(
@@ -99,6 +107,7 @@ fun ExchangeScreenRoot(
                 ExchangeAction.OnBackClick -> onBackClick()
                 ExchangeAction.OnNavigateToChats -> onNavigateToChats()
                 ExchangeAction.OnNavigateToSettings -> onNavigateToSettings()
+                ExchangeAction.OnOpenChat -> onOpenChat()
                 else -> viewModel.onAction(action)
             }
         },
@@ -112,10 +121,6 @@ fun ExchangeScreen(
     onAction: (ExchangeAction) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
-    val scope = rememberCoroutineScope()
-    val chatHidden =
-        navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
 
     LaunchedEffect(state.purchaseMessage) {
         val message = state.purchaseMessage ?: return@LaunchedEffect
@@ -123,12 +128,14 @@ fun ExchangeScreen(
         onAction(ExchangeAction.PurchaseMessageConsumed)
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeContentPadding()
+            .safeContentPadding(),
     ) {
+        val isCompact = maxWidth < 600.dp
+
         Column(modifier = Modifier.fillMaxSize()) {
             ExchangeHeader(
                 onBackClick = { onAction(ExchangeAction.OnBackClick) },
@@ -141,102 +148,24 @@ fun ExchangeScreen(
                     Text(
                         text = "Artículo no disponible",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                 }
-            } else {
-                SupportingPaneScaffold(
-                    directive = navigator.scaffoldDirective,
-                    value = navigator.scaffoldValue,
+            } else if (isCompact) {
+                CompactExchangeContent(
+                    state = state,
+                    onAction = onAction,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    mainPane = {
-                        AnimatedPane {
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                ProductPane(
-                                    state = state,
-                                    onPreviousImage = { onAction(ExchangeAction.PreviousImage) },
-                                    onNextImage = { onAction(ExchangeAction.NextImage) },
-                                    onSelectImage = { onAction(ExchangeAction.SelectImage(it)) },
-                                    onBuyClick = { onAction(ExchangeAction.BuyClick) },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                val showChatFab = chatHidden &&
-                                    (!state.isOwnListing || state.messages.isNotEmpty())
-                                if (showChatFab) {
-                                    FloatingActionButton(
-                                        onClick = {
-                                            scope.launch {
-                                                navigator.navigateTo(SupportingPaneScaffoldRole.Supporting)
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(16.dp),
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(Res.drawable.ic_chat),
-                                            contentDescription = if (state.isOwnListing) {
-                                                "Abrir chat del anuncio"
-                                            } else {
-                                                "Abrir chat con el vendedor"
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    supportingPane = {
-                        AnimatedPane {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                if (navigator.scaffoldValue[SupportingPaneScaffoldRole.Main] ==
-                                    PaneAdaptedValue.Hidden
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 4.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        IconButton(
-                                            onClick = {
-                                                scope.launch { navigator.navigateBack() }
-                                            },
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                                contentDescription = "Volver al artículo",
-                                                tint = MaterialTheme.colorScheme.onSurface,
-                                            )
-                                        }
-                                        Text(
-                                            text = "Chat",
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.titleMedium,
-                                        )
-                                    }
-                                }
-                                ChatPane(
-                                    sellerUsername = state.sellerUsername,
-                                    messages = state.messages,
-                                    draft = state.draftMessage,
-                                    isOwnListing = state.isOwnListing,
-                                    onDraftChanged = { onAction(ExchangeAction.DraftChanged(it)) },
-                                    onSend = { onAction(ExchangeAction.SendMessage) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxWidth()
-                                        .imePadding()
-                                        .navigationBarsPadding(),
-                                )
-                            }
-                        }
-                    },
+                )
+            } else {
+                WideExchangeContent(
+                    state = state,
+                    onAction = onAction,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                 )
             }
         }
@@ -245,13 +174,13 @@ fun ExchangeScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
+                .padding(16.dp),
         ) { data ->
             Snackbar(
                 snackbarData = data,
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.secondary,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
             )
         }
     }
@@ -264,7 +193,7 @@ fun ExchangeScreen(
                     Text(
                         text = "Aceptar",
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             },
@@ -279,12 +208,233 @@ fun ExchangeScreen(
             text = {
                 Text(
                     text = "¿Quieres comprar \"${state.title}\" por ${state.priceLabel}?",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface,
         )
     }
+}
+
+@Composable
+private fun CompactExchangeContent(
+    state: ExchangeUiState,
+    onAction: (ExchangeAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (!state.isOwnListing) {
+                CompactExchangeBottomBar(
+                    isSold = state.isSold,
+                    onBuyClick = { onAction(ExchangeAction.BuyClick) },
+                    onOpenChat = { onAction(ExchangeAction.OnOpenChat) },
+                )
+            }
+        },
+    ) { innerPadding ->
+        ProductPane(
+            state = state,
+            onPreviousImage = { onAction(ExchangeAction.PreviousImage) },
+            onNextImage = { onAction(ExchangeAction.NextImage) },
+            onSelectImage = { onAction(ExchangeAction.SelectImage(it)) },
+            onBuyClick = { onAction(ExchangeAction.BuyClick) },
+            showInlinePurchaseAction = false,
+            showSellerCard = true,
+            showAttributeChips = true,
+            imageHeight = 260.dp,
+            imageContentScale = ContentScale.Crop,
+            imageInset = 0.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        )
+    }
+}
+
+@Composable
+private fun CompactExchangeBottomBar(
+    isSold: Boolean,
+    onBuyClick: () -> Unit,
+    onOpenChat: () -> Unit,
+) {
+    Surface(
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (isSold) {
+                Text(
+                    text = "Vendido",
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            } else {
+                Button(
+                    onClick = onBuyClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_bag),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Comprar",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = onOpenChat,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_chat),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Abrir chat",
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun WideExchangeContent(
+    state: ExchangeUiState,
+    onAction: (ExchangeAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val navigator = rememberSupportingPaneScaffoldNavigator<Nothing>()
+    val scope = rememberCoroutineScope()
+    val chatHidden =
+        navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting] == PaneAdaptedValue.Hidden
+
+    SupportingPaneScaffold(
+        directive = navigator.scaffoldDirective,
+        value = navigator.scaffoldValue,
+        modifier = modifier,
+        mainPane = {
+            AnimatedPane {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ProductPane(
+                        state = state,
+                        onPreviousImage = { onAction(ExchangeAction.PreviousImage) },
+                        onNextImage = { onAction(ExchangeAction.NextImage) },
+                        onSelectImage = { onAction(ExchangeAction.SelectImage(it)) },
+                        onBuyClick = { onAction(ExchangeAction.BuyClick) },
+                        showOpenChatAction = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    val showChatFab = chatHidden &&
+                        (!state.isOwnListing || state.messages.isNotEmpty())
+                    if (showChatFab) {
+                        FloatingActionButton(
+                            onClick = {
+                                scope.launch {
+                                    navigator.navigateTo(SupportingPaneScaffoldRole.Supporting)
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_chat),
+                                contentDescription = if (state.isOwnListing) {
+                                    "Abrir chat del anuncio"
+                                } else {
+                                    "Abrir chat con el vendedor"
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        supportingPane = {
+            AnimatedPane {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (navigator.scaffoldValue[SupportingPaneScaffoldRole.Main] ==
+                        PaneAdaptedValue.Hidden
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    scope.launch { navigator.navigateBack() }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Volver al artículo",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            Text(
+                                text = "Chat",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+                    ChatPane(
+                        sellerUsername = state.sellerUsername,
+                        messages = state.messages,
+                        draft = state.draftMessage,
+                        isOwnListing = state.isOwnListing,
+                        onDraftChanged = { onAction(ExchangeAction.DraftChanged(it)) },
+                        onSend = { onAction(ExchangeAction.SendMessage) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .imePadding()
+                            .navigationBarsPadding(),
+                    )
+                }
+            }
+        },
+    )
 }
 
 
@@ -353,6 +503,7 @@ private fun ExchangeHeader(
 }
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProductPane(
     state: ExchangeUiState,
@@ -360,7 +511,14 @@ private fun ProductPane(
     onNextImage: () -> Unit,
     onSelectImage: (Int) -> Unit,
     onBuyClick: () -> Unit,
+    onOpenChat: () -> Unit = {},
+    showOpenChatAction: Boolean = false,
+    showInlinePurchaseAction: Boolean = true,
+    showSellerCard: Boolean = false,
+    showAttributeChips: Boolean = false,
     imageHeight: Dp = 360.dp,
+    imageContentScale: ContentScale = ContentScale.Fit,
+    imageInset: Dp = 12.dp,
     modifier: Modifier = Modifier,
 ) {
     val images = state.images.ifEmpty { listOf(state.imageName).filter { it.isNotBlank() } }
@@ -381,8 +539,9 @@ private fun ProductPane(
 
     Column(
         modifier = modifier
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
@@ -405,8 +564,8 @@ private fun ProductPane(
                         contentDescription = state.title,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(12.dp),
-                        contentScale = ContentScale.Fit,
+                            .padding(imageInset),
+                        contentScale = imageContentScale,
                     )
                 }
             }
@@ -517,20 +676,124 @@ private fun ProductPane(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
-        Text(
-            text = listOf(state.subCategory, state.condition).filter { it.isNotBlank() }.joinToString(" · "),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
-        )
+        if (showSellerCard) {
+            SellerCard(sellerUsername = state.sellerUsername)
+        }
+        if (showAttributeChips) {
+            AttributeChipsRow(
+                category = state.subCategory.ifBlank { state.section.title },
+                condition = state.condition,
+                delivery = DefaultDeliveryLabel,
+            )
+        } else {
+            Text(
+                text = listOf(state.subCategory, state.condition).filter { it.isNotBlank() }.joinToString(" · "),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         Text(
             text = state.description,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium
         )
-        PurchaseAction(
-            isSold = state.isSold,
-            isOwnListing = state.isOwnListing,
-            onBuyClick = onBuyClick,
+        if (showInlinePurchaseAction) {
+            PurchaseAction(
+                isSold = state.isSold,
+                isOwnListing = state.isOwnListing,
+                showOpenChatAction = showOpenChatAction,
+                onBuyClick = onBuyClick,
+                onOpenChat = onOpenChat,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SellerCard(
+    sellerUsername: String,
+) {
+    val initial = sellerUsername.firstOrNull()?.uppercase().orEmpty().ifBlank { "?" }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = initial,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = sellerUsername.ifBlank { "Vendedor" },
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = "Vendedor verificado",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AttributeChipsRow(
+    category: String,
+    condition: String,
+    delivery: String,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AttributeChip(label = "Categoría", value = category)
+        AttributeChip(label = "Estado", value = condition)
+        AttributeChip(label = "Entrega", value = delivery)
+    }
+}
+
+@Composable
+private fun AttributeChip(
+    label: String,
+    value: String,
+) {
+    val display = value.ifBlank { "—" }
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = display,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
         )
     }
 }
@@ -540,48 +803,81 @@ private fun ProductPane(
 private fun PurchaseAction(
     isSold: Boolean,
     isOwnListing: Boolean,
+    showOpenChatAction: Boolean,
     onBuyClick: () -> Unit,
+    onOpenChat: () -> Unit,
 ) {
     when {
         isOwnListing -> {
-            Text(
-                text = "No puedes comprar tu propio anuncio",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        isSold -> {
-            Text(
-                text = "Vendido",
-                color = MaterialTheme.colorScheme.secondary,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
-            )
+            // En móvil Comprar/Abrir chat quedan ocultos; en desktop se mantiene el aviso.
+            if (!showOpenChatAction) {
+                Text(
+                    text = "No puedes comprar tu propio anuncio",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
         else -> {
-            Button(
-                onClick = onBuyClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_bag),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Comprar",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (isSold) {
+                    Text(
+                        text = "Vendido",
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                } else {
+                    Button(
+                        onClick = onBuyClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_bag),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Comprar",
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+                if (showOpenChatAction) {
+                    OutlinedButton(
+                        onClick = onOpenChat,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_chat),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Abrir chat",
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
             }
         }
     }
