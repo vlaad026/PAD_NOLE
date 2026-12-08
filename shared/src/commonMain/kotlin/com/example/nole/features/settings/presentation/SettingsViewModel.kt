@@ -13,12 +13,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// VIEWMODEL DE AJUSTES Y PERFIL: GESTIONA CAMBIOS DE NOMBRE, NOTIFICACIONES, RESET DE CATÁLOGO Y LOGOUT
 class SettingsViewModel(
     private val marketplaceRepository: MarketplaceRepository,
     private val settingsRepository: SettingsRepository,
     private val authRepository: InMemoryAuthRepository,
 ) : ViewModel() {
 
+    // ESTADO TEMPORAL DE EDICIÓN ANTES DE PULSAR GUARDAR CAMBIOS
     private data class DraftPrefs(
         val displayName: String,
         val notificationsEnabled: Boolean,
@@ -34,6 +36,7 @@ class SettingsViewModel(
         ),
     )
 
+    // COMBINA EL BORRADOR LOCAL CON LOS DATOS GUARDADOS PARA DETECTAR SI HAY CAMBIOS SIN GUARDAR
     val state: StateFlow<SettingsUiState> = combine(
         draft,
         settingsRepository.preferences,
@@ -45,7 +48,7 @@ class SettingsViewModel(
             email = user?.email.orEmpty(),
             notificationsEnabled = prefs.notificationsEnabled,
             hasUnsavedChanges = prefs.displayName.trim() != savedName ||
-                prefs.notificationsEnabled != saved.notificationsEnabled,
+                    prefs.notificationsEnabled != saved.notificationsEnabled,
             isResetting = prefs.isResetting,
             showResetConfirm = prefs.showResetConfirm,
             statusMessage = prefs.statusMessage,
@@ -60,6 +63,7 @@ class SettingsViewModel(
         ),
     )
 
+    // GESTIONA LAS ACCIONES DE LA PANTALLA DE AJUSTES (PATRÓN MVI)
     fun onAction(action: SettingsAction) {
         when (action) {
             SettingsAction.OnBackClick -> Unit
@@ -87,6 +91,7 @@ class SettingsViewModel(
         }
     }
 
+    // VALIDA Y GUARDA EL NUEVO NOMBRE Y/O PREFERENCIAS DE NOTIFICACIONES SI HAN CAMBIADO
     private fun saveChanges() {
         val current = draft.value
         val savedPrefs = settingsRepository.preferences.value
@@ -115,6 +120,7 @@ class SettingsViewModel(
         }
     }
 
+    // RESTAURA LOS DATOS INICIALES DEL CATÁLOGO EN MODO DEMO Y NOTIFICA EL RESULTADO
     private fun resetCatalog() {
         if (draft.value.isResetting) return
         draft.update { it.copy(isResetting = true, statusMessage = null) }

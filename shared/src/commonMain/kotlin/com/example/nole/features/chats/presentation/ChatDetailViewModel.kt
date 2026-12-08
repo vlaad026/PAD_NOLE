@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// ESTADO LOCAL DE LA UI (BORRADOR DEL MENSAJE Y AVISOS EN PANTALLA)
 private data class ChatDetailLocalState(
     val draftMessage: String = "",
     val feedbackMessage: String? = null,
 )
 
+// VIEWMODEL DEL DETALLE DEL CHAT: UNE LOS DATOS DEL PRODUCTO, LOS MENSAJES Y LA SESIÓN ACTUAL
 class ChatDetailViewModel(
     private val productId: String,
     private val repository: MarketplaceRepository,
@@ -24,6 +26,7 @@ class ChatDetailViewModel(
 
     private val local = MutableStateFlow(ChatDetailLocalState())
 
+    // COMBINA CATÁLOGO, MENSAJES, USUARIO Y ESTADO LOCAL PARA CONSTRUIR EL ESTADO DE LA PANTALLA
     val state: StateFlow<ChatDetailUiState> = combine(
         repository.items,
         repository.messages,
@@ -36,6 +39,7 @@ class ChatDetailViewModel(
         } else {
             val thread = messages[item.id].orEmpty()
             val ownListing = item.isOwnedBy(user?.id, user?.username)
+            // SOLO SE PUEDE ESCRIBIR SI EL ANUNCIO NO ES PROPIO O SI YA HAY MENSAJES CON OTRO USUARIO
             val canCompose = !ownListing || hasExternalChatParticipant(thread, user?.id)
             ChatDetailUiState(
                 productId = item.id,
@@ -56,6 +60,7 @@ class ChatDetailViewModel(
         initialValue = ChatDetailUiState(productId = productId),
     )
 
+    // GESTIONA LAS ACCIONES DEL USUARIO: ESCRIBIR BORRADOR, LIMPIAR AVISOS Y ENVIAR MENSAJE
     fun onAction(action: ChatDetailAction) {
         when (action) {
             ChatDetailAction.OnBackClick -> Unit
@@ -73,6 +78,7 @@ class ChatDetailViewModel(
                     return
                 }
                 val loggedIn = user != null
+                // ENVÍA EL MENSAJE AL REPOSITORIO Y LIMPIA EL CAMPO O MUESTRA ERROR SI FALLA
                 viewModelScope.launch {
                     val sent = repository.sendMessage(productId, text)
                     local.update {
@@ -93,6 +99,7 @@ class ChatDetailViewModel(
         }
     }
 
+    // COMPRUEBA SI EN EL HILO DE MENSAJES PARTICIPA ALGUIEN DISTINTO AL USUARIO ACTUAL
     private fun hasExternalChatParticipant(
         messages: List<ChatMessage>,
         userId: String?,
@@ -100,7 +107,7 @@ class ChatDetailViewModel(
         if (userId.isNullOrBlank()) return false
         return messages.any { message ->
             (message.senderId.isNotBlank() && message.senderId != userId) ||
-                (message.receiverId.isNotBlank() && message.receiverId != userId)
+                    (message.receiverId.isNotBlank() && message.receiverId != userId)
         }
     }
 }

@@ -37,6 +37,7 @@ import nole.shared.generated.resources.ic_chat
 import nole.shared.generated.resources.ic_home
 import org.jetbrains.compose.resources.painterResource
 
+// CONECTA EL VIEWMODEL CON LA PANTALLA DE BANDEJA DE ENTRADA Y GESTIONA LA NAVEGACIÓN (PATRÓN MVI)
 @Composable
 fun ChatsScreenRoot(
     viewModel: ChatsViewModel,
@@ -58,6 +59,7 @@ fun ChatsScreenRoot(
     )
 }
 
+// PANTALLA PRINCIPAL DE CHATS: MUESTRA LA LISTA DE CONVERSACIONES ACTIVAS O UN AVISO SI ESTÁ VACÍA
 @Composable
 fun ChatsScreen(
     state: ChatsUiState,
@@ -71,6 +73,7 @@ fun ChatsScreen(
             .background(colors.background)
             .safeContentPadding()
     ) {
+        // CABECERA CON EL ICONO Y TÍTULO DE BANDEJA DE ENTRADA
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,6 +95,7 @@ fun ChatsScreen(
             )
         }
 
+        // SI NO HAY CHATS ACTIVOS MUESTRA EL ESTADO VACÍO; SI HAY, PINTA LA LISTA DESPLAZABLE
         if (state.conversations.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -144,6 +148,7 @@ fun ChatsScreen(
     }
 }
 
+// FILA INDIVIDUAL DE CADA CHAT CON AVATAR CIRCULAR, NOMBRE DEL VENDEDOR Y ÚLTIMO MENSAJE
 @Composable
 private fun ConversationRow(
     conversation: ChatConversation,
@@ -193,6 +198,7 @@ private fun ConversationRow(
     }
 }
 
+// BARRA INFERIOR FIJA CON ACCESO DIRECTO PARA VOLVER ATRÁS O IR AL INICIO (DASHBOARD)
 @Composable
 private fun ChatsBottomBar(
     onBackClick: () -> Unit,

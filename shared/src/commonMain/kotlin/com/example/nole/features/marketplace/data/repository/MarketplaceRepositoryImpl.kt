@@ -35,6 +35,8 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+
+// IMPLEMENTACIÓN DEL REPOSITORIO CON SUPABASE: GESTIONA USUARIOS, CATÁLOGO Y CHATS EN TIEMPO REAL
 class MarketplaceRepositoryImpl(
     private val supabaseProvider: SupabaseProvider,
 ) : MarketplaceRepository {
@@ -48,6 +50,7 @@ class MarketplaceRepositoryImpl(
     private var messagesChannel: RealtimeChannel? = null
     private var channelSeq = 0
 
+    // FLUJOS REACTIVOS QUE OBSERVAN LOS VIEWMODEL (CATÁLOGO, MENSAJES POR PRODUCTO Y SESIÓN ACTUAL)
     private val _items = MutableStateFlow<List<CatalogItem>>(emptyList())
     override val items: StateFlow<List<CatalogItem>> = _items.asStateFlow()
 
@@ -65,10 +68,10 @@ class MarketplaceRepositoryImpl(
         _currentUser.value = null // isLoggedIn implícito: currentUser == null
     }
 
-    /** Solo aplica al demo in-memory; el backend remoto no se reinicia desde la app. */
+
     override suspend fun resetDemoData(): Boolean = false
 
-    // INICIA EL CATALOGO DE PRODUCTOS
+    // INICIA EL CATÁLOGO DE PRODUCTOS DESCARGÁNDOLO DE SUPABASE AL ARRANCAR
     override fun start() {
         if (started) return
         started = true
@@ -81,7 +84,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // LÓGICA DE LOGIN
+    // LÓGICA DE LOGIN: BUSCA EL USUARIO POR CORREO O NOMBRE, COMPRUEBA EL HASH SHA-256 Y ABRE SESIÓN
     override suspend fun login(emailOrUsername: String, password: String): String? = withContext(ioDispatcher) {
         val key = emailOrUsername.trim()
         if (key.isEmpty() || password.isEmpty()) return@withContext "Por favor, rellena todos los campos"
@@ -107,7 +110,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // LÓGICA DE REGISTRO
+    // LÓGICA DE REGISTRO: GENERA UN USERNAME LIBRE, CIFRA LA CONTRASEÑA CON SHA-256 E INSERTA EN BBDD
     override suspend fun register(username: String, email: String, password: String): String? = withContext(ioDispatcher) {
         val cleanEmail = email.trim()
         if (cleanEmail.isEmpty() || password.isEmpty()) {
@@ -200,6 +203,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
+    // PROGRAMA Y ENVÍA RESPUESTAS AUTOMÁTICAS SIMULANDO AL VENDEDOR
     private suspend fun scheduleAutoReplies(
         productId: String,
         text: String,
@@ -233,7 +237,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // ACTUALIZAR CATÁLOGO
+    // ACTUALIZA EL CATÁLOGO DESDE SUPABASE Y CRUZA CADA VENDEDOR CON SU NOMBRE
     private suspend fun refreshCatalog() {
         val rows = client.from("catalog_items").select().decodeList<CatalogItemDto>()
         val names = client.from("users")
@@ -243,8 +247,7 @@ class MarketplaceRepositoryImpl(
         _items.value = rows.map { dto -> dto.toItem(names) }
     }
 
-    // CARGAR USUARIO Y SUS MENSAJES
-    // DESCARGA HISTORIAL ANTIGUO Y ABRE EL REALTIME
+    // CARGA USUARIO Y SUS MENSAJES: DESCARGA HISTORIAL ANTIGUO Y ABRE EL REALTIME
     private suspend fun beginSession(user: User) {
         sessionGeneration += 1
         val generation = sessionGeneration
@@ -265,8 +268,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // CUANDO CIERRAS SESIÓN, CANCELA LA CORRUTINA DE ESCUCHA DE MENSAJES EN DIRECTO
-    // CIERRA EL REALTIME EN LA BBDD
+    // CUANDO CIERRAS SESIÓN, CANCELA LA CORRUTINA DE ESCUCHA DE MENSAJES EN DIRECTO Y CIERRA EL REALTIME EN LA BBDD
     private fun stopMessageSession() {
         messagesJob?.cancel()
         messagesJob = null
@@ -283,8 +285,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // CARGAR MENSAJES QUE ENVÍAS O RECIBES (ORDENADAMENTE)
-    // LOS AGRUPA POR PRODUCTO Y SE CONVIERTEN EN DTO PARA PINTARLOS
+    // CARGA MENSAJES QUE ENVÍAS O RECIBES ORDENADOS Y LOS AGRUPA POR PRODUCTO
     private suspend fun refreshMessages(userId: String, generation: Int) {
         val rows = client.from("chat_messages").select {
             filter {
@@ -305,7 +306,7 @@ class MarketplaceRepositoryImpl(
             }
     }
 
-    // ABRE READTIME EN LA BBDD PARA RECIBIR MENSAJES EN DIRECTO
+    // ABRE REALTIME EN LA BBDD PARA RECIBIR MENSAJES EN DIRECTO
     private suspend fun subscribeToMessages(userId: String, generation: Int) {
         if (generation != sessionGeneration) return
         val channel = client.channel("chat-messages-$userId-${++channelSeq}")
@@ -324,7 +325,7 @@ class MarketplaceRepositoryImpl(
         channel.subscribe()
     }
 
-    // AÑADE UN MENSAJE NUEVO
+    // AÑADE UN MENSAJE NUEVO AL ESTADO EN MEMORIA EVITANDO DUPLICADOS
     private fun append(dto: ChatMessageDto) {
         val userId = _currentUser.value?.id ?: return
         if (!dto.involves(userId)) return
@@ -340,7 +341,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // ID DEL DESTINATARIO DEL MENSAJE
+    // OBTIENE EL ID DEL DESTINATARIO DEL MENSAJE
     private fun resolveReceiver(productId: String, senderId: String, sellerId: String): String? {
         if (sellerId.isBlank()) return null
         if (senderId != sellerId) return sellerId
@@ -354,8 +355,7 @@ class MarketplaceRepositoryImpl(
         }
     }
 
-    // COMPRUEBA EL NOMBRE DE USUARIO AL REGISTRARSE
-    // ASEGURA QUE CADA USUARIO TENGA NOMBRE ÚNICO
+    // COMPRUEBA EL NOMBRE DE USUARIO AL REGISTRARSE PARA ASEGURAR QUE SEA ÚNICO
     private suspend fun availableUsername(requested: String, email: String): String {
         val base = requested.trim().ifBlank { email.substringBefore("@").trim() }.ifBlank { "user" }
         var candidate = base

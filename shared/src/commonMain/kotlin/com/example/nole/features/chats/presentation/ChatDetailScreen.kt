@@ -55,6 +55,7 @@ import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_send
 import org.jetbrains.compose.resources.painterResource
 
+// CONECTA EL VIEWMODEL CON LA PANTALLA DE DETALLE DEL CHAT (PATRÓN MVI)
 @Composable
 fun ChatDetailScreenRoot(
     viewModel: ChatDetailViewModel,
@@ -72,6 +73,7 @@ fun ChatDetailScreenRoot(
     )
 }
 
+// PANTALLA PRINCIPAL DE LA CONVERSACIÓN DE UN PRODUCTO
 @Composable
 fun ChatDetailScreen(
     state: ChatDetailUiState,
@@ -79,6 +81,7 @@ fun ChatDetailScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // MUESTRA UN AVISO TEMPORAL (SNACKBAR) CUANDO LLEGA UN FEEDBACK DEL VIEWMODEL
     LaunchedEffect(state.feedbackMessage) {
         val message = state.feedbackMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
@@ -124,6 +127,7 @@ fun ChatDetailScreen(
                         .height(1.dp)
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                 )
+                // LISTA DESPLAZABLE CON TODOS LOS MENSAJES DE LA CONVERSACIÓN
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -143,6 +147,7 @@ fun ChatDetailScreen(
                         ChatDetailMessageBubble(message)
                     }
                 }
+                // BLOQUEA EL ENVÍO SI EL ANUNCIO ES PROPIO Y NO TIENE MENSAJES PREVIOS
                 if (state.canCompose) {
                     ChatDetailComposer(
                         draft = state.draftMessage,
@@ -181,6 +186,7 @@ fun ChatDetailScreen(
     }
 }
 
+// CABECERA CON LA MINIATURA, TÍTULO, PRECIO Y VENDEDOR DEL ARTÍCULO
 @Composable
 private fun ProductChatHeader(state: ChatDetailUiState) {
     Row(
@@ -227,6 +233,7 @@ private fun ProductChatHeader(state: ChatDetailUiState) {
     }
 }
 
+// BURBUJA DE MENSAJE: ALINEADA A LA DERECHA SI ES PROPIO Y A LA IZQUIERDA SI ES DEL VENDEDOR
 @Composable
 private fun ChatDetailMessageBubble(message: ChatMessage) {
     val colors = MaterialTheme.colorScheme
@@ -257,6 +264,7 @@ private fun ChatDetailMessageBubble(message: ChatMessage) {
     }
 }
 
+// BARRA INFERIOR DE ESCRITURA CON CAMPO DE TEXTO Y BOTÓN DE ENVÍO
 @Composable
 private fun ChatDetailComposer(
     draft: String,

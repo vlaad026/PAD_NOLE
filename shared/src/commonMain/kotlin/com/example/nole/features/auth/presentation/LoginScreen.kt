@@ -22,6 +22,7 @@ import nole.shared.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
 
 
+// PUNTO DE ENTRADA DE LA PANTALLA DE LOGIN: CONECTA EL VIEWMODEL CON LA INTERFAZ (PATRÓN MVI)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreenRoot(
@@ -32,8 +33,8 @@ fun LoginScreenRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    // Tras logout / reentrada: limpia formularios y flags locales.
-    // La navegación al Dashboard la dispara App vía LaunchedEffect(currentUser).
+    // TRAS CERRAR SESIÓN O VOLVER A ENTRAR: LIMPIA LOS FORMULARIOS Y REINICIA EL MODO LOGIN.
+    // LA NAVEGACIÓN AL DASHBOARD LA DISPARA APP AL DETECTAR CAMBIOS EN CURRENTUSER.
     LaunchedEffect(authKey) {
         viewModel.onAction(LoginAction.ResetToLogin)
     }
@@ -50,6 +51,7 @@ fun LoginScreenRoot(
     )
 }
 
+// INTERFAZ VISUAL DE INICIO DE SESIÓN Y REGISTRO (ADAPTABLE A MÓVIL Y WEB)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
@@ -63,6 +65,7 @@ fun LoginScreen(
 
     Scaffold(
         topBar = {
+            // BARRA SUPERIOR CON EL BOTÓN DE VOLVER (SOLO SI SHOWBACK ES TRUE)
             TopAppBar(
                 title = { },
                 navigationIcon = {
@@ -84,6 +87,7 @@ fun LoginScreen(
         },
         containerColor = colors.background
     ) { innerPadding ->
+        // CONTENEDOR CENTRALIZADO CON ANCHO MÁXIMO DE 420 DP PARA QUE SE VEA BIEN EN WEB Y MÓVIL
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -98,6 +102,7 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
+                // LOGO DE NOLE Y TÍTULO DINÁMICO SEGÚN SI ESTAMOS EN LOGIN O EN REGISTRO
                 Image(
                     painter = painterResource(Res.drawable.nole_blanco),
                     contentDescription = "Logo NOLE",
@@ -115,6 +120,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                // CAMPO DE CORREO ELECTRÓNICO
                 OutlinedTextField(
                     value = state.email,
                     onValueChange = { onAction(LoginAction.EmailChanged(it)) },
@@ -127,6 +133,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // CAMPO DE CONTRASEÑA (OCULTA LOS CARACTERES AL ESCRIBIR)
                 OutlinedTextField(
                     value = state.password,
                     onValueChange = { onAction(LoginAction.PasswordChanged(it)) },
@@ -138,6 +145,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // CAMPO EXTRA DE CONFIRMACIÓN DE CONTRASEÑA QUE SOLO APARECE AL REGISTRARSE
                 if (state.isRegisterMode) {
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -153,6 +161,7 @@ fun LoginScreen(
                     )
                 }
 
+                // MUESTRA EL MENSAJE DE ERROR EN ROJO SI FALLA ALGUNA VALIDACIÓN
                 state.errorMessage?.let { error ->
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -164,6 +173,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                // BOTÓN PRINCIPAL PARA ENVIAR EL FORMULARIO (INICIAR SESIÓN O REGISTRARSE)
                 Button(
                     onClick = { onAction(LoginAction.Submit) },
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
@@ -180,6 +190,7 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // ENLACE PARA ALTERNAR ENTRE EL MODO INICIAR SESIÓN Y EL MODO REGISTRO
                 TextButton(onClick = { onAction(LoginAction.ToggleMode) }) {
                     Text(
                         text = if (state.isRegisterMode) "¿Ya tienes cuenta? Inicia sesión" else "¿No tienes cuenta? Regístrate",

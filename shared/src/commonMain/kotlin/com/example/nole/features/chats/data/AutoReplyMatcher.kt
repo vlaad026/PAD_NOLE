@@ -7,16 +7,16 @@ import kotlinx.serialization.json.Json
 import nole.shared.generated.resources.Res
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
+// CLASE QUE GENERA RESPUESTAS AUTOMÁTICAS EN EL CHAT LEYENDO LAS REGLAS DE AUTO_REPLIES.JSON
 @OptIn(ExperimentalResourceApi::class)
 internal class AutoReplyMatcher {
     private val json = Json { ignoreUnknownKeys = true }
+    // MUTEX PARA EVITAR QUE SE LEA EL JSON DOS VECES A LA VEZ DESDE DISTINTAS CORRUTINAS
     private val loadMutex = Mutex()
     private var cachedRules: List<AutoReplyRule>? = null
 
-    /**
-     * Detecta palabras clave contenidas en la frase del usuario
-     * (sin importar mayúsculas, acentos ni signos de puntuación).
-     */
+    // BUSCA SI EL MENSAJE DEL USUARIO CONTIENE ALGUNA PALABRA CLAVE (SIN IMPORTAR MAYÚSCULAS,
+    // ACENTOS NI SIGNOS) Y DEVUELVE HASTA 2 RESPUESTAS AUTOMÁTICAS ASOCIADAS
     suspend fun findReplies(messageText: String): List<String> {
         val normalizedMessage = messageText.normalizeForMatch()
         if (normalizedMessage.isBlank()) return emptyList()
@@ -28,6 +28,7 @@ internal class AutoReplyMatcher {
         return match?.replies.orEmpty().take(2)
     }
 
+    // CARGA Y GUARDA EN CACHÉ LAS REGLAS DESDE EL ARCHIVO FILES/AUTO_REPLIES.JSON
     private suspend fun loadRules(): List<AutoReplyRule> {
         cachedRules?.let { return it }
         return loadMutex.withLock {
@@ -45,12 +46,14 @@ internal class AutoReplyMatcher {
     }
 }
 
+// MODELO SERIALIZABLE DE CADA REGLA DEL JSON: PALABRA DISPARADORA Y LISTA DE RESPUESTAS
 @Serializable
 private data class AutoReplyRule(
     val trigger: String = "",
     val replies: List<String> = emptyList(),
 )
 
+// NORMALIZA UN TEXTO PASÁNDOLO A MINÚSCULAS, QUITANDO TILDES Y SUSTITUYENDO SÍMBOLOS POR ESPACIOS
 private fun String.normalizeForMatch(): String {
     val folded = buildString(length) {
         for (char in lowercase()) {

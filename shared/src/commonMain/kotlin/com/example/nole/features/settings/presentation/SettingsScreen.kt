@@ -57,6 +57,7 @@ import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_person
 import org.jetbrains.compose.resources.painterResource
 
+// CONECTA EL VIEWMODEL CON LA PANTALLA DE AJUSTES Y GESTIONA LA NAVEGACIÓN (PATRÓN MVI)
 @Composable
 fun SettingsScreenRoot(
     viewModel: SettingsViewModel,
@@ -75,6 +76,7 @@ fun SettingsScreenRoot(
     )
 }
 
+// PANTALLA DE PERFIL Y AJUSTES: EDICIÓN DE NOMBRE, NOTIFICACIONES, RESET DE CATÁLOGO Y CIERRE DE SESIÓN
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -86,6 +88,7 @@ fun SettingsScreen(
     val fieldColors = noleTextFieldColors()
     val statusBanner = state.statusMessage
 
+    // MUESTRA UN AVISO VISUAL Y HÁPTICO CUANDO EL VIEWMODEL NOTIFICA UN CAMBIO O ERROR
     LaunchedEffect(state.statusMessage) {
         val message = state.statusMessage ?: return@LaunchedEffect
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -100,6 +103,8 @@ fun SettingsScreen(
             .safeContentPadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+
+            // CABECERA CON EL BOTÓN DE VOLVER Y TÍTULO DE LA SECCIÓN
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -129,6 +134,8 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
+
+                // SECCIÓN DE PERFIL: PERMITE EDITAR EL NOMBRE VISIBLE Y MUESTRA EL CORREO DE LA CUENTA
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -163,6 +170,7 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = colors.outlineVariant)
 
+                // SECCIÓN DE PREFERENCIAS: INTERRUPTOR DE NOTIFICACIONES Y BOTÓN PARA GUARDAR CAMBIOS
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -198,6 +206,7 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = colors.outlineVariant)
 
+                // SECCIÓN DE CATÁLOGO: PERMITE REINICIAR LOS DATOS INICIALES EN EL MODO DEMO
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -240,6 +249,7 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // BOTÓN DE CIERRE DE SESIÓN
                 Button(
                     onClick = { onAction(SettingsAction.Logout) },
                     colors = ButtonDefaults.buttonColors(
@@ -268,6 +278,7 @@ fun SettingsScreen(
             }
         }
 
+        // BANNER FLOTANTE CON ANIMACIÓN PARA CONFIRMAR CAMBIOS GUARDADOS
         AnimatedVisibility(
             visible = statusBanner != null,
             enter = fadeIn() + slideInVertically { it / 2 },
@@ -302,6 +313,7 @@ fun SettingsScreen(
         }
     }
 
+    // DIÁLOGO DE CONFIRMACIÓN ANTES DE RESTAURAR EL CATÁLOGO INICIAL
     if (state.showResetConfirm) {
         AlertDialog(
             onDismissRequest = { onAction(SettingsAction.DismissResetCatalog) },
@@ -333,6 +345,7 @@ fun SettingsScreen(
     }
 }
 
+// FILA DE SOLO LECTURA PARA MOSTRAR UN DATO DEL PERFIL (ETIQUETA Y VALOR)
 @Composable
 private fun ProfileRow(
     label: String,
@@ -353,6 +366,7 @@ private fun ProfileRow(
     }
 }
 
+// FILA CON INTERRUPTOR (SWITCH) PARA ACTIVAR O DESACTIVAR UNA PREFERENCIA
 @Composable
 private fun PreferenceSwitchRow(
     title: String,
