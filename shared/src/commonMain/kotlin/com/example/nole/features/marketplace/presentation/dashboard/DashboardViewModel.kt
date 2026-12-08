@@ -108,7 +108,6 @@ class DashboardViewModel(
                     }
                 }
             }
-            DashboardAction.Logout -> repository.logout()
             DashboardAction.OnNavigateToLogin,
             DashboardAction.OnNavigateToChats,
             DashboardAction.OnNavigateToSell,

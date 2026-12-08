@@ -128,7 +128,9 @@ fun App(appContainer: AppContainer? = null) {
                     onNavigateToChats = {
                         navController.navigate(Route.Chats)
                     },
-                    onNavigateToLogin = { navigateToLoginClearingStack() },
+                    onNavigateToSettings = {
+                        navController.navigate(Route.Settings)
+                    },
                 )
             }
 
@@ -173,6 +175,7 @@ fun App(appContainer: AppContainer? = null) {
                         SettingsViewModel(
                             container.marketplaceRepository,
                             container.settingsRepository,
+                            container.authRepository,
                         )
                     },
                     onBackClick = {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,11 +28,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.nole.core.ui.noleTextFieldColors
 import nole.shared.generated.resources.Res
 import nole.shared.generated.resources.ic_person
 import org.jetbrains.compose.resources.painterResource
@@ -70,6 +74,7 @@ fun SettingsScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val snackbarHostState = remember { SnackbarHostState() }
+    val fieldColors = noleTextFieldColors()
 
     LaunchedEffect(state.statusMessage) {
         val message = state.statusMessage ?: return@LaunchedEffect
@@ -128,15 +133,21 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.size(10.dp))
                         Text(
-                            text = "Usuario activo",
+                            text = "Perfil",
                             color = colors.onBackground,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    ProfileRow(label = "Nombre de usuario", value = state.username.ifBlank { "—" })
+                    OutlinedTextField(
+                        value = state.displayName,
+                        onValueChange = { onAction(SettingsAction.DisplayNameChanged(it)) },
+                        label = { Text("Nombre") },
+                        singleLine = true,
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     ProfileRow(label = "Correo", value = state.email.ifBlank { "—" })
-                    ProfileRow(label = "ID", value = state.userId.ifBlank { "—" })
                 }
 
                 HorizontalDivider(color = colors.outlineVariant)
@@ -158,12 +169,6 @@ fun SettingsScreen(
                         subtitle = "Avisos de chats y actividad del marketplace",
                         checked = state.notificationsEnabled,
                         onCheckedChange = { onAction(SettingsAction.NotificationsToggled(it)) },
-                    )
-                    PreferenceSwitchRow(
-                        title = "Modo demo",
-                        subtitle = "Usa el catálogo y usuarios de prueba en memoria",
-                        checked = state.demoModeEnabled,
-                        onCheckedChange = { onAction(SettingsAction.DemoModeToggled(it)) },
                     )
                     Button(
                         onClick = { onAction(SettingsAction.SaveChanges) },
@@ -189,18 +194,18 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "Datos de prueba",
+                        text = "Catálogo",
                         color = colors.onBackground,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Restaura el catálogo y los chats demo en memoria sin cerrar la sesión.",
+                        text = "Restaura el catálogo inicial en memoria sin cerrar la sesión.",
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     OutlinedButton(
-                        onClick = { onAction(SettingsAction.ResetDemoData) },
+                        onClick = { onAction(SettingsAction.RequestResetCatalog) },
                         enabled = !state.isResetting,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -212,7 +217,11 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.size(10.dp))
                         }
                         Text(
-                            text = if (state.isResetting) "Reiniciando…" else "Reiniciar datos de prueba",
+                            text = if (state.isResetting) {
+                                "Restaurando…"
+                            } else {
+                                "Restaurar catálogo inicial"
+                            },
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -261,6 +270,36 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(12.dp),
             )
         }
+    }
+
+    if (state.showResetConfirm) {
+        AlertDialog(
+            onDismissRequest = { onAction(SettingsAction.DismissResetCatalog) },
+            confirmButton = {
+                TextButton(onClick = { onAction(SettingsAction.ConfirmResetCatalog) }) {
+                    Text(
+                        text = "Restaurar",
+                        color = colors.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onAction(SettingsAction.DismissResetCatalog) }) {
+                    Text(text = "Cancelar", color = colors.onSurface)
+                }
+            },
+            title = {
+                Text(text = "Restaurar catálogo", color = colors.onSurface)
+            },
+            text = {
+                Text(
+                    text = "Se restaurará el catálogo inicial y se borrarán los chats demo. La sesión no se cierra.",
+                    color = colors.onSurfaceVariant,
+                )
+            },
+            containerColor = colors.surface,
+        )
     }
 }
 

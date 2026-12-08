@@ -3,7 +3,7 @@ package com.example.nole.features.marketplace.presentation.exchange
 sealed interface ExchangeAction {
     data object OnBackClick : ExchangeAction
     data object OnNavigateToChats : ExchangeAction
-    data object OnNavigateToLogin : ExchangeAction
+    data object OnNavigateToSettings : ExchangeAction
     data object PreviousImage : ExchangeAction
     data object NextImage : ExchangeAction
     data class SelectImage(val index: Int) : ExchangeAction

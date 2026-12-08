@@ -89,7 +89,7 @@ fun ExchangeScreenRoot(
     viewModel: ExchangeViewModel,
     onBackClick: () -> Unit = {},
     onNavigateToChats: () -> Unit = {},
-    onNavigateToLogin: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ExchangeScreen(
@@ -98,7 +98,7 @@ fun ExchangeScreenRoot(
             when (action) {
                 ExchangeAction.OnBackClick -> onBackClick()
                 ExchangeAction.OnNavigateToChats -> onNavigateToChats()
-                ExchangeAction.OnNavigateToLogin -> onNavigateToLogin()
+                ExchangeAction.OnNavigateToSettings -> onNavigateToSettings()
                 else -> viewModel.onAction(action)
             }
         },
@@ -133,7 +133,7 @@ fun ExchangeScreen(
             ExchangeHeader(
                 onBackClick = { onAction(ExchangeAction.OnBackClick) },
                 onNavigateToChats = { onAction(ExchangeAction.OnNavigateToChats) },
-                onNavigateToLogin = { onAction(ExchangeAction.OnNavigateToLogin) },
+                onNavigateToSettings = { onAction(ExchangeAction.OnNavigateToSettings) },
             )
 
             if (state.isMissing) {
@@ -292,7 +292,7 @@ fun ExchangeScreen(
 private fun ExchangeHeader(
     onBackClick: () -> Unit,
     onNavigateToChats: () -> Unit,
-    onNavigateToLogin: () -> Unit,
+    onNavigateToSettings: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -339,12 +339,12 @@ private fun ExchangeHeader(
         }
         Spacer(modifier = Modifier.width(4.dp))
         IconButton(
-            onClick = onNavigateToLogin,
+            onClick = onNavigateToSettings,
             modifier = Modifier.size(40.dp),
         ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_person),
-                contentDescription = "Iniciar sesión",
+                contentDescription = "Ajustes",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )

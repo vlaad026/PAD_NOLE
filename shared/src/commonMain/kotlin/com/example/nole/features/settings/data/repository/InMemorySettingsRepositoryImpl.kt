@@ -17,15 +17,9 @@ class InMemorySettingsRepositoryImpl : SettingsRepository {
     private val _preferences = MutableStateFlow(UserPreferences())
     override val preferences: StateFlow<UserPreferences> = _preferences.asStateFlow()
 
-    override fun savePreferences(
-        notificationsEnabled: Boolean,
-        demoModeEnabled: Boolean,
-    ) {
+    override fun savePreferences(notificationsEnabled: Boolean) {
         _preferences.update {
-            it.copy(
-                notificationsEnabled = notificationsEnabled,
-                demoModeEnabled = demoModeEnabled,
-            )
+            it.copy(notificationsEnabled = notificationsEnabled)
         }
     }
 }

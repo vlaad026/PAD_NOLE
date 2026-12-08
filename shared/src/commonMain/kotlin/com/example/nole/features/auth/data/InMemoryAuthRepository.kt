@@ -33,6 +33,31 @@ class InMemoryAuthRepository {
     }
 
     /**
+     * Actualiza el nombre visible del usuario en sesión y en [registeredUsers].
+     * @return mensaje de error, o null si ok.
+     */
+    fun updateDisplayName(displayName: String): String? {
+        val user = _currentUser.value ?: return "No hay sesión activa"
+        val clean = displayName.trim()
+        if (clean.isEmpty()) {
+            return "El nombre no puede estar vacío"
+        }
+        val taken = _registeredUsers.value.any {
+            it.id != user.id && it.username.equals(clean, ignoreCase = true)
+        }
+        if (taken) {
+            return "Ese nombre ya está en uso"
+        }
+        _registeredUsers.update { list ->
+            list.map { row ->
+                if (row.id == user.id) row.copy(username = clean) else row
+            }
+        }
+        _currentUser.value = user.copy(username = clean)
+        return null
+    }
+
+    /**
      * Carga usuarios seed sin borrar cuentas registradas en este proceso.
      * Si hay colisión de email, prevalece el usuario ya registrado.
      */

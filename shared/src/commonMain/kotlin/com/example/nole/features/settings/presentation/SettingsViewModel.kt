@@ -2,6 +2,7 @@ package com.example.nole.features.settings.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.nole.features.auth.data.InMemoryAuthRepository
 import com.example.nole.features.marketplace.domain.repository.MarketplaceRepository
 import com.example.nole.features.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,61 +14,73 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
-    private val repository: MarketplaceRepository,
+    private val marketplaceRepository: MarketplaceRepository,
     private val settingsRepository: SettingsRepository,
+    private val authRepository: InMemoryAuthRepository,
 ) : ViewModel() {
 
     private data class DraftPrefs(
+        val displayName: String,
         val notificationsEnabled: Boolean,
-        val demoModeEnabled: Boolean,
         val isResetting: Boolean = false,
+        val showResetConfirm: Boolean = false,
         val statusMessage: String? = null,
     )
 
     private val draft = MutableStateFlow(
         DraftPrefs(
+            displayName = authRepository.currentUser.value?.username.orEmpty(),
             notificationsEnabled = settingsRepository.preferences.value.notificationsEnabled,
-            demoModeEnabled = settingsRepository.preferences.value.demoModeEnabled,
         ),
     )
 
     val state: StateFlow<SettingsUiState> = combine(
         draft,
         settingsRepository.preferences,
-        repository.currentUser,
+        authRepository.currentUser,
     ) { prefs, saved, user ->
+        val savedName = user?.username.orEmpty()
         SettingsUiState(
-            userId = user?.id.orEmpty(),
-            username = user?.username.orEmpty(),
+            displayName = prefs.displayName,
             email = user?.email.orEmpty(),
             notificationsEnabled = prefs.notificationsEnabled,
-            demoModeEnabled = prefs.demoModeEnabled,
-            hasUnsavedChanges = prefs.notificationsEnabled != saved.notificationsEnabled ||
-                prefs.demoModeEnabled != saved.demoModeEnabled,
+            hasUnsavedChanges = prefs.displayName.trim() != savedName ||
+                prefs.notificationsEnabled != saved.notificationsEnabled,
             isResetting = prefs.isResetting,
+            showResetConfirm = prefs.showResetConfirm,
             statusMessage = prefs.statusMessage,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = SettingsUiState(
+            displayName = authRepository.currentUser.value?.username.orEmpty(),
+            email = authRepository.currentUser.value?.email.orEmpty(),
             notificationsEnabled = settingsRepository.preferences.value.notificationsEnabled,
-            demoModeEnabled = settingsRepository.preferences.value.demoModeEnabled,
         ),
     )
 
     fun onAction(action: SettingsAction) {
         when (action) {
             SettingsAction.OnBackClick -> Unit
+            is SettingsAction.DisplayNameChanged -> {
+                draft.update { it.copy(displayName = action.value) }
+            }
             is SettingsAction.NotificationsToggled -> {
                 draft.update { it.copy(notificationsEnabled = action.enabled) }
             }
-            is SettingsAction.DemoModeToggled -> {
-                draft.update { it.copy(demoModeEnabled = action.enabled) }
-            }
             SettingsAction.SaveChanges -> saveChanges()
-            SettingsAction.ResetDemoData -> resetDemoData()
-            SettingsAction.Logout -> repository.logout()
+            SettingsAction.RequestResetCatalog -> {
+                draft.update { it.copy(showResetConfirm = true) }
+            }
+            SettingsAction.DismissResetCatalog -> {
+                draft.update { it.copy(showResetConfirm = false) }
+            }
+            SettingsAction.ConfirmResetCatalog -> {
+                draft.update { it.copy(showResetConfirm = false) }
+                resetCatalog()
+            }
+            SettingsAction.Logout -> authRepository.logout()
             SettingsAction.StatusMessageHandled -> {
                 draft.update { it.copy(statusMessage = null) }
             }
@@ -76,32 +89,44 @@ class SettingsViewModel(
 
     private fun saveChanges() {
         val current = draft.value
-        val saved = settingsRepository.preferences.value
-        if (
-            current.notificationsEnabled == saved.notificationsEnabled &&
-            current.demoModeEnabled == saved.demoModeEnabled
-        ) {
-            return
+        val savedPrefs = settingsRepository.preferences.value
+        val savedName = authRepository.currentUser.value?.username.orEmpty()
+        val nameChanged = current.displayName.trim() != savedName
+        val notificationsChanged = current.notificationsEnabled != savedPrefs.notificationsEnabled
+        if (!nameChanged && !notificationsChanged) return
+
+        if (nameChanged) {
+            val error = authRepository.updateDisplayName(current.displayName)
+            if (error != null) {
+                draft.update { it.copy(statusMessage = error) }
+                return
+            }
         }
-        settingsRepository.savePreferences(
-            notificationsEnabled = current.notificationsEnabled,
-            demoModeEnabled = current.demoModeEnabled,
-        )
-        draft.update { it.copy(statusMessage = "Preferencias guardadas") }
+        if (notificationsChanged) {
+            settingsRepository.savePreferences(
+                notificationsEnabled = current.notificationsEnabled,
+            )
+        }
+        draft.update {
+            it.copy(
+                displayName = authRepository.currentUser.value?.username.orEmpty(),
+                statusMessage = "Cambios guardados",
+            )
+        }
     }
 
-    private fun resetDemoData() {
+    private fun resetCatalog() {
         if (draft.value.isResetting) return
         draft.update { it.copy(isResetting = true, statusMessage = null) }
         viewModelScope.launch {
-            val ok = repository.resetDemoData()
+            val ok = marketplaceRepository.resetDemoData()
             draft.update {
                 it.copy(
                     isResetting = false,
                     statusMessage = if (ok) {
-                        "Datos de prueba reiniciados"
+                        "Catálogo restaurado"
                     } else {
-                        "No se pudieron reiniciar los datos de prueba"
+                        "No se pudo restaurar el catálogo"
                     },
                 )
             }

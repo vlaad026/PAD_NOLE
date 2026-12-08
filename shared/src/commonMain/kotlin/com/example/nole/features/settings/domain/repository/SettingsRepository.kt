@@ -6,8 +6,5 @@ import kotlinx.coroutines.flow.StateFlow
 interface SettingsRepository {
     val preferences: StateFlow<UserPreferences>
 
-    fun savePreferences(
-        notificationsEnabled: Boolean,
-        demoModeEnabled: Boolean,
-    )
+    fun savePreferences(notificationsEnabled: Boolean)
 }
