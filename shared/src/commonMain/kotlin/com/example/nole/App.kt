@@ -34,7 +34,11 @@ import com.example.nole.features.settings.presentation.SettingsViewModel
 // CONFIGURACIÓN DEL TEMA, CARGA INICIAL, CONTROL DE SESIÓN Y LA NAVEGACIÓN POR LA APP
 @Composable
 @Preview
-fun App(appContainer: AppContainer? = null) {
+fun App(
+    appContainer: AppContainer? = null,
+    /** Deep link de notificación local (androidApp); sin tipos Android en commonMain. */
+    toScreen: String? = null,
+) {
     // Una sola instancia por proceso de composición: evita recrear AuthRepository en cada recomposición.
     val container = appContainer ?: remember { DefaultAppContainer() }
     val repository = container.marketplaceRepository
@@ -57,16 +61,26 @@ fun App(appContainer: AppContainer? = null) {
         }
     }
 
+    fun navigateFromNotificationDeepLink(screen: String?) {
+        when (screen) {
+            "chats" -> navController.navigate(Route.Chats)
+            "settings" -> navController.navigate(Route.Settings)
+            "sell" -> navController.navigate(Route.Sell)
+            else -> Unit
+        }
+    }
+
     LaunchedEffect(Unit) {
         container.marketplaceRepository.start()
     }
 
-    // Navegación reactiva a la sesión: siempre que currentUser != null → Dashboard.
+    // Navegación reactiva a la sesión: currentUser != null → Dashboard (+ deep link opcional).
     // No depende del flag isSuccess de un solo uso en LoginViewModel.
-    LaunchedEffect(currentUser) {
+    LaunchedEffect(currentUser, toScreen) {
         if (currentUser != null) {
             hadSession = true
             navigateToDashboardClearingStack()
+            navigateFromNotificationDeepLink(toScreen)
         } else if (hadSession) {
             navigateToLoginClearingStack()
         }
